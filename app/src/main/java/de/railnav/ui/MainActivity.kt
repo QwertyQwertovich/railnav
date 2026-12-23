@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -83,10 +85,10 @@ fun App(vm: AppViewModel, requestNotifications: () -> Unit) {
     val showBar = top == Screen.Search || top == Screen.Saved || top == Screen.Settings || top == Screen.Board
     Scaffold(bottomBar = {
         if (showBar) NavigationBar {
-            NavigationBarItem(top == Screen.Search, { vm.tab(Screen.Search) }, { Icon(Icons.Filled.Search, null) }, label = { Text("Поиск") })
-            NavigationBarItem(top == Screen.Board, { vm.tab(Screen.Board) }, { Icon(Icons.Filled.DepartureBoard, null) }, label = { Text("Табло") })
-            NavigationBarItem(top == Screen.Saved, { vm.tab(Screen.Saved) }, { Icon(Icons.Filled.Bookmarks, null) }, label = { Text("Поездки") })
-            NavigationBarItem(top == Screen.Settings, { vm.tab(Screen.Settings) }, { Icon(Icons.Filled.Settings, null) }, label = { Text("Настройки") })
+            NavigationBarItem(top == Screen.Search, { vm.tab(Screen.Search) }, { Icon(Icons.Filled.Search, null) }, label = { Text(tr("Поиск", "Search")) })
+            NavigationBarItem(top == Screen.Board, { vm.tab(Screen.Board) }, { Icon(Icons.Filled.DepartureBoard, null) }, label = { Text(tr("Табло", "Board")) })
+            NavigationBarItem(top == Screen.Saved, { vm.tab(Screen.Saved) }, { Icon(Icons.Filled.Bookmarks, null) }, label = { Text(tr("Поездки", "Trips")) })
+            NavigationBarItem(top == Screen.Settings, { vm.tab(Screen.Settings) }, { Icon(Icons.Filled.Settings, null) }, label = { Text(tr("Настройки", "Settings")) })
         }
     }) { pad ->
         Box(Modifier.fillMaxSize().padding(if (showBar) pad else androidx.compose.foundation.layout.PaddingValues())) {
@@ -111,10 +113,10 @@ fun UpdateDialog(vm: AppViewModel) {
     if (!vm.updateDialog) return
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { if (!vm.updating) vm.updateDialog = false },
-        title = { Text("Доступна RailNav ${info.version}") },
+        title = { Text(tr("Доступна RailNav ${info.version}", "RailNav ${info.version} is available")) },
         text = {
             androidx.compose.foundation.layout.Column {
-                Text("Установлена версия ${de.railnav.store.Updates.currentVersion}.")
+                Text(tr("Установлена версия ${de.railnav.store.Updates.currentVersion}.", "Version ${de.railnav.store.Updates.currentVersion} is installed."))
                 if (info.notes.isNotBlank()) Text(info.notes.take(600), modifier = Modifier.padding(top = 8.dp),
                     fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp))
                 if (vm.updating) {
@@ -126,10 +128,10 @@ fun UpdateDialog(vm: AppViewModel) {
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { vm.installUpdate() }, enabled = !vm.updating) { Text("Обновить") }
+            androidx.compose.material3.TextButton(onClick = { vm.installUpdate() }, enabled = !vm.updating) { Text(tr("Обновить", "Update")) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = { vm.updateDialog = false }, enabled = !vm.updating) { Text("Позже") }
+            androidx.compose.material3.TextButton(onClick = { vm.updateDialog = false }, enabled = !vm.updating) { Text(tr("Позже", "Later")) }
         }
     )
 }

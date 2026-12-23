@@ -1,5 +1,7 @@
 package de.railnav.data
 
+import de.railnav.tr
+
 import de.railnav.model.Journey
 import de.railnav.model.Leg
 import de.railnav.model.Place
@@ -32,7 +34,7 @@ import java.time.format.DateTimeFormatter
  */
 class DbProvider : Provider {
     override val id = "db"
-    override val title = "Deutsche Bahn (bahn.de, неофициально)"
+    override val title = tr("Deutsche Bahn (bahn.de, неофициально)", "Deutsche Bahn (bahn.de, unofficial)")
     override val supportsRealtime = true
 
     private val base = "https://www.bahn.de/web/api"
@@ -44,13 +46,13 @@ class DbProvider : Provider {
             Net.client.newCall(req).execute().use { r ->
                 val body = r.body?.string().orEmpty()
                 if (body.contains("OPS_BLOCKED")) throw ProviderException(
-                    "bahn.de временно заблокировал запросы (защита от ботов). Попробуйте позже или переключитесь на Transitous в настройках."
+                    tr("bahn.de временно заблокировал запросы (защита от ботов). Попробуйте позже или переключитесь на Transitous в настройках.", "bahn.de has temporarily blocked requests (bot protection). Try later or switch to Transitous in the settings.")
                 )
                 if (!r.isSuccessful) throw ProviderException("bahn.de: HTTP ${r.code} ${body.take(200)}")
                 Net.json.parseToJsonElement(body)
             }
         } catch (e: java.io.IOException) {
-            throw ProviderException("Нет связи с bahn.de: ${e.message}", e)
+            throw ProviderException(tr("Нет связи с bahn.de: ${e.message}", "No connection to bahn.de: ${e.message}"), e)
         }
     }
 
@@ -128,7 +130,7 @@ class DbProvider : Provider {
     }
 
     override suspend fun board(place: Place, time: Long, arrivals: Boolean, products: Set<Product>): List<de.railnav.model.BoardEntry> {
-        if (place.provider != id || place.id == null) throw ProviderException("Для табло DB выберите станцию из поиска DB")
+        if (place.provider != id || place.id == null) throw ProviderException(tr("Для табло DB выберите станцию из поиска DB", "For the DB board, choose a station from the DB search"))
         val extId = Regex("L=([0-9]+)").find(place.id)?.groupValues?.get(1) ?: place.id
         val local = LocalDateTime.ofInstant(Instant.ofEpochMilli(time), berlin)
         val url = "$base/reiseloesung/${if (arrivals) "ankuenfte" else "abfahrten"}".toHttpUrl().newBuilder()
@@ -230,7 +232,7 @@ class DbProvider : Provider {
                 .mapNotNull { (it as? JsonObject)?.str("text") }
             legs += Leg(
                 product = product,
-                line = if (walk) "Пешком" else line,
+                line = if (walk) tr("Пешком", "Walk") else line,
                 direction = vm?.str("richtung"),
                 tripId = a.str("journeyId"),
                 from = from, to = to,

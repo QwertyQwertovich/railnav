@@ -1,5 +1,7 @@
 package de.railnav.offline
 
+import de.railnav.tr
+
 import de.railnav.data.TransitousProvider
 import de.railnav.model.LatLon
 import de.railnav.model.Product
@@ -81,7 +83,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
 
             rows("agency.txt") { c -> c["agency_timezone"]?.let { if (feedNames.size == 1) timezone = it } }
 
-            progress("$label: станции…")
+            progress(tr("$label: станции…", "$label: stations…"))
             data class RawStop(val id: String, val name: String, val lat: Double, val lon: Double, val parent: String?, val platform: String?)
             val raw = HashMap<String, RawStop>()
             rows("stops.txt") { c ->
@@ -123,7 +125,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
                 s.platform?.let { stopPlatform[s.id] = str(it) }
             }
 
-            progress("$label: календарь…")
+            progress(tr("$label: календарь…", "$label: calendar…"))
             rows("calendar.txt") { c ->
                 val sid = serviceIdx.getOrPut(prefix + (c["service_id"] ?: "")) { services.add(Svc()); services.size - 1 }
                 val s = services[sid]
@@ -138,7 +140,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
                 if (c["exception_type"] == "1") services[sid].added += d else services[sid].removed += d
             }
 
-            progress("$label: линии…")
+            progress(tr("$label: линии…", "$label: lines…"))
             val routeLine = HashMap<String, Pair<Int, Product>>()
             rows("routes.txt") { c ->
                 val name = c["route_short_name"]?.ifBlank { null } ?: c["route_long_name"] ?: "?"
@@ -146,7 +148,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
                 routeLine[c["route_id"] ?: return@rows] = str(name) to productOf(type, name)
             }
 
-            progress("$label: рейсы…")
+            progress(tr("$label: рейсы…", "$label: trips…"))
             data class RawTrip(val line: Int, val head: Int, val prod: Product, val service: Int)
             val trips = HashMap<String, RawTrip>()
             rows("trips.txt") { c ->
@@ -159,7 +161,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
                 trips[c["trip_id"] ?: return@rows] = RawTrip(str(lineName), str(c["trip_headsign"] ?: ""), r.second, sid)
             }
 
-            progress("$label: расписание (это самая долгая часть)…")
+            progress(tr("$label: расписание (это самая долгая часть)…", "$label: timetable (this is the longest part)…"))
             var curTrip: String? = null
             var curInfo: RawTrip? = null
             val bufSeq = IntList(64); val bufSt = IntList(64); val bufA = IntList(64); val bufD = IntList(64); val bufP = IntList(64)
@@ -192,14 +194,14 @@ class GtfsImporter(private val progress: (String) -> Unit) {
                 bufA.add(parseTime(c["arrival_time"]))
                 bufD.add(parseTime(c["departure_time"]))
                 bufP.add(stopPlatform[sid] ?: -1)
-                if (++rowsRead % 500_000 == 0) progress("$label: расписание… ${rowsRead / 1000} тыс. строк")
+                if (++rowsRead % 500_000 == 0) progress(tr("$label: расписание… ${rowsRead / 1000} тыс. строк", "$label: timetable… ${rowsRead / 1000} thousand rows"))
             }
             flush()
         }
     }
 
     fun build(): Timetable {
-        progress("Сборка индекса…")
+        progress(tr("Сборка индекса…", "Building the index…"))
         val nTrips = tripLine.size
         tripStart.add(seqStation.size)
         val tStart = tripStart.toArray()
@@ -225,7 +227,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
         }
 
         // Services → day bitsets
-        progress("Календарь…")
+        progress(tr("Календарь…", "Calendar…"))
         var minDay = Int.MAX_VALUE; var maxDay = Int.MIN_VALUE
         for (s in services) {
             if (s.mask != 0) { minDay = minOf(minDay, s.start); maxDay = maxOf(maxDay, s.end) }
@@ -246,7 +248,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
             }
         }
 
-        progress("Пешие переходы…")
+        progress(tr("Пешие переходы…", "Walking transfers…"))
         val nSt = stName.size
         val lat = FloatArray(nSt) { stLat[it] }; val lon = FloatArray(nSt) { stLon[it] }
         val grid = HashMap<Long, MutableList<Int>>()
@@ -276,7 +278,7 @@ class GtfsImporter(private val progress: (String) -> Unit) {
             connTrip = connTrip, connPos = connPos, connDep = connDep,
             baseEpochDay = minDay, numDays = numDays, serviceWords = words, serviceBits = bits,
             timezone = timezone,
-            feedInfo = "${feedNames.joinToString(" + ")}: ${nSt} станций, ${nTrips} рейсов, " +
+            feedInfo = tr("${feedNames.joinToString(" + ")}: ${nSt} станций, ${nTrips} рейсов, ", "${feedNames.joinToString(" + ")}: ${nSt} stations, ${nTrips} trips, ") +
                 "${LocalDate.ofEpochDay(minDay.toLong())} – ${LocalDate.ofEpochDay((minDay + numDays - 1).toLong())}",
         )
     }

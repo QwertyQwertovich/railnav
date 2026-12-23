@@ -1,5 +1,7 @@
 package de.railnav.offline
 
+import de.railnav.tr
+
 import android.content.Context
 import de.railnav.data.JourneyPage
 import de.railnav.data.JourneyQuery
@@ -27,7 +29,7 @@ import java.time.ZoneId
 /** Downloads GTFS feeds, converts them and routes on the device without network. */
 class OfflineProvider(private val ctx: Context) : Provider {
     override val id = "offline"
-    override val title = "Офлайн (GTFS на устройстве)"
+    override val title = tr("Офлайн (GTFS на устройстве)", "Offline (GTFS on the device)")
     override val supportsRealtime = false
 
     private val dir get() = File(ctx.filesDir, "offline").apply { mkdirs() }
@@ -36,11 +38,11 @@ class OfflineProvider(private val ctx: Context) : Provider {
     @Volatile private var tt: Timetable? = null
 
     fun hasData() = dataFile.exists()
-    fun info(): String? = tt?.feedInfo ?: if (hasData()) "Данные загружены (${dataFile.length() / 1_000_000} МБ)" else null
+    fun info(): String? = tt?.feedInfo ?: if (hasData()) tr("Данные загружены (${dataFile.length() / 1_000_000} МБ)", "Data loaded (${dataFile.length() / 1_000_000} MB)") else null
 
     private suspend fun timetable(): Timetable = mutex.withLock {
         tt ?: withContext(Dispatchers.IO) {
-            if (!dataFile.exists()) throw ProviderException("Офлайн-данные не загружены. Скачайте их в настройках.")
+            if (!dataFile.exists()) throw ProviderException(tr("Офлайн-данные не загружены. Скачайте их в настройках.", "Offline data is not loaded. Download it in the settings."))
             Timetable.load(dataFile).also { tt = it }
         }
     }
@@ -50,11 +52,11 @@ class OfflineProvider(private val ctx: Context) : Provider {
         val importer = GtfsImporter { progress(it, null) }
         for ((n, url) in feeds.withIndex()) {
             val zip = File(dir, "feed$n.zip")
-            progress("Скачивание ${n + 1}/${feeds.size}: ${url.substringAfter("//").take(60)}…", 0f)
+            progress(tr("Скачивание ${n + 1}/${feeds.size}: ${url.substringAfter("//").take(60)}…", "Downloading ${n + 1}/${feeds.size}: ${url.substringAfter("//").take(60)}…"), 0f)
             val req = Request.Builder().url(url).build()
             Net.client.newBuilder().readTimeout(5, java.util.concurrent.TimeUnit.MINUTES).build()
                 .newCall(req).execute().use { r ->
-                    if (!r.isSuccessful) throw ProviderException("Ошибка скачивания $url: HTTP ${r.code}")
+                    if (!r.isSuccessful) throw ProviderException(tr("Ошибка скачивания $url: HTTP ${r.code}", "Download error $url: HTTP ${r.code}"))
                     val total = r.body!!.contentLength()
                     r.body!!.byteStream().use { input ->
                         zip.outputStream().use { out ->
@@ -64,7 +66,7 @@ class OfflineProvider(private val ctx: Context) : Provider {
                                 out.write(buf, 0, k); done += k
                                 if (done - last > 2_000_000) {
                                     last = done
-                                    progress("Скачивание ${n + 1}/${feeds.size}… ${done / 1_000_000} / ${if (total > 0) total / 1_000_000 else "?"} МБ",
+                                    progress(tr("Скачивание ${n + 1}/${feeds.size}… ${done / 1_000_000} / ${if (total > 0) total / 1_000_000 else "?"} МБ", "Downloading ${n + 1}/${feeds.size}… ${done / 1_000_000} / ${if (total > 0) total / 1_000_000 else "?"} MB"),
                                         if (total > 0) done.toFloat() / total else null)
                                 }
                             }
@@ -75,13 +77,13 @@ class OfflineProvider(private val ctx: Context) : Provider {
             zip.delete()
         }
         val t = importer.build()
-        progress("Сохранение…", null)
+        progress(tr("Сохранение…", "Saving…"), null)
         val tmp = File(dir, "timetable.tmp")
         t.save(tmp)
         tmp.renameTo(dataFile.also { it.delete() })
         mutex.withLock { tt = t }
         File(dir, "meta.txt").writeText((listOf(System.currentTimeMillis().toString()) + feeds).joinToString(System.lineSeparator()))
-        progress("Готово: ${t.feedInfo}", 1f)
+        progress(tr("Готово: ${t.feedInfo}", "Done: ${t.feedInfo}"), 1f)
     }
 
     fun deleteData() { dataFile.delete(); File(dir, "meta.txt").delete(); tt = null }
@@ -138,7 +140,7 @@ class OfflineProvider(private val ctx: Context) : Provider {
         withContext(Dispatchers.Default) {
             val t = timetable()
             val sts = stationsFor(t, place.let { if (it.isCity) it.copy(radiusKm = 0.6) else it }).toHashSet()
-            if (sts.isEmpty()) throw ProviderException("В офлайн-данных нет станции «${place.name}»")
+            if (sts.isEmpty()) throw ProviderException(tr("В офлайн-данных нет станции «${place.name}»", "The offline data has no station “${place.name}”"))
             val zone = ZoneId.of(t.timezone)
             val prods = if (Product.REGIONAL in products || Product.REGIONAL_EXPRESS in products)
                 products + Product.REGIONAL + Product.REGIONAL_EXPRESS else products
@@ -192,8 +194,8 @@ class OfflineProvider(private val ctx: Context) : Provider {
     override suspend fun journeys(q: JourneyQuery): JourneyPage = withContext(Dispatchers.Default) {
         val t = timetable()
         val src = stationsFor(t, q.from); val dst = stationsFor(t, q.to)
-        if (src.isEmpty()) throw ProviderException("В офлайн-данных нет станции «${q.from.name}»")
-        if (dst.isEmpty()) throw ProviderException("В офлайн-данных нет станции «${q.to.name}»")
+        if (src.isEmpty()) throw ProviderException(tr("В офлайн-данных нет станции «${q.from.name}»", "The offline data has no station “${q.from.name}”"))
+        if (dst.isEmpty()) throw ProviderException(tr("В офлайн-данных нет станции «${q.to.name}»", "The offline data has no station “${q.to.name}”"))
         val zone = ZoneId.of(t.timezone)
         val prods = if (Product.REGIONAL in q.products || Product.REGIONAL_EXPRESS in q.products)
             q.products + Product.REGIONAL + Product.REGIONAL_EXPRESS else q.products // exact RE/RB filter happens in the planner

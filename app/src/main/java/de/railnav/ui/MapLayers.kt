@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -30,11 +32,11 @@ import org.maplibre.android.style.sources.TileSet
 /** Optional raster overlays: OpenRailwayMap styles and the ÖPNVKarte public transport base map. */
 object MapLayers {
     val ormStyles = listOf(
-        "standard" to "Инфраструктура",
-        "maxspeed" to "Скорости",
-        "signals" to "Сигнализация",
-        "electrification" to "Электрификация",
-        "gauge" to "Колея",
+        "standard" to tr("Инфраструктура", "Infrastructure"),
+        "maxspeed" to tr("Скорости", "Speeds"),
+        "signals" to tr("Сигнализация", "Signalling"),
+        "electrification" to tr("Электрификация", "Electrification"),
+        "gauge" to tr("Колея", "Gauge"),
     )
     var orm by mutableStateOf<String?>(null)
     var opnv by mutableStateOf(false)
@@ -81,17 +83,17 @@ fun MapLayersButton(modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         FilledTonalIconButton(onClick = { open = true }, modifier = Modifier.padding(8.dp).size(40.dp)) {
-            Icon(Icons.Filled.Layers, "Слои карты")
+            Icon(Icons.Filled.Layers, tr("Слои карты", "Map layers"))
         }
         DropdownMenu(open, { open = false }) {
             Text("OpenRailwayMap", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), fontSize = 13.sp)
-            DropdownMenuItem(text = { Text("Выкл.") }, onClick = { MapLayers.orm = null; MapLayers.save(ctx); open = false },
+            DropdownMenuItem(text = { Text(tr("Выкл.", "Off")) }, onClick = { MapLayers.orm = null; MapLayers.save(ctx); open = false },
                 leadingIcon = { if (MapLayers.orm == null) Icon(Icons.Filled.Check, null) })
             for ((id, label) in MapLayers.ormStyles) DropdownMenuItem(text = { Text(label) },
                 onClick = { MapLayers.orm = id; MapLayers.save(ctx); open = false },
                 leadingIcon = { if (MapLayers.orm == id) Icon(Icons.Filled.Check, null) })
             HorizontalDivider()
-            DropdownMenuItem(text = { Text("ÖPNVKarte (транспортная карта)") },
+            DropdownMenuItem(text = { Text(tr("ÖPNVKarte (транспортная карта)", "ÖPNVKarte (transport map)")) },
                 onClick = { MapLayers.opnv = !MapLayers.opnv; MapLayers.save(ctx); open = false },
                 leadingIcon = { if (MapLayers.opnv) Icon(Icons.Filled.Check, null) })
         }

@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,18 +64,18 @@ fun ResultsScreen(vm: AppViewModel) {
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 17.sp)
                     Text(buildString {
                         append(dayStr(vm.time)).append(", ").append(hhmm(vm.time))
-                        if (vm.vias.isNotEmpty()) append(" · через ${vm.vias.size}")
-                        if (vm.roundTrip) append(" · туда и обратно")
+                        if (vm.vias.isNotEmpty()) append(tr(" · через ${vm.vias.size}", " · via ${vm.vias.size}"))
+                        if (vm.roundTrip) append(tr(" · туда и обратно", " · return trip"))
                     }, fontSize = 12.sp)
                 }
             },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, "Назад") } }
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, tr("Назад", "Back")) } }
         )
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             TabRow(tab) {
-                Tab(tab == 0, { tab = 0 }, text = { Text("Список") })
-                Tab(tab == 1, { tab = 1 }, text = { Text("Карта (${vm.results.size})") })
+                Tab(tab == 0, { tab = 0 }, text = { Text(tr("Список", "List")) })
+                Tab(tab == 1, { tab = 1 }, text = { Text(tr("Карта (${vm.results.size})", "Map (${vm.results.size})")) })
             }
             if (vm.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             vm.info?.let { Banner(it) }
@@ -88,7 +90,7 @@ fun ResultsScreen(vm: AppViewModel) {
 @Composable
 fun RecheckNote() {
     Text(
-        "⚠ Маршрут построен по открытым данным — перед поездкой рекомендуется перепроверить его в DB Navigator.",
+        tr("⚠ Маршрут построен по открытым данным — перед поездкой рекомендуется перепроверить его в DB Navigator.", "⚠ The route is built from open data. Please check it in DB Navigator before you travel."),
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -109,7 +111,7 @@ private fun ResultList(vm: AppViewModel) {
     LazyColumn(state = state, contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (vm.canPage && vm.results.isNotEmpty()) item {
-            TextButton(onClick = { vm.page(false) }, Modifier.fillMaxWidth()) { Icon(Icons.Filled.ExpandLess, null); Text("Раньше") }
+            TextButton(onClick = { vm.page(false) }, Modifier.fillMaxWidth()) { Icon(Icons.Filled.ExpandLess, null); Text(tr("Раньше", "Earlier")) }
         }
         itemsIndexed(vm.results, key = { _, p -> p.id }) { i, p ->
             PlanCard(p, RouteColors[i % RouteColors.size], selected = i == vm.selectedResult) {
@@ -117,7 +119,7 @@ private fun ResultList(vm: AppViewModel) {
             }
         }
         if (vm.canPage && vm.results.isNotEmpty()) item {
-            TextButton(onClick = { vm.page(true) }, Modifier.fillMaxWidth()) { Icon(Icons.Filled.ExpandMore, null); Text("Позже") }
+            TextButton(onClick = { vm.page(true) }, Modifier.fillMaxWidth()) { Icon(Icons.Filled.ExpandMore, null); Text(tr("Позже", "Later")) }
         }
     }
 }
@@ -138,7 +140,7 @@ fun PlanCard(p: TripPlan, color: Color?, selected: Boolean = false, onClick: () 
                     Spacer(Modifier.weight(1f))
                     Text("${dayStr(p.dep)} – ${dayStr(p.arr)}", fontSize = 12.sp)
                 }
-                Text("Всего: ${durStr(((p.arr - p.dep) / 60000).toInt())}, пересадок ${p.transfers}", fontSize = 13.sp,
+                Text(tr("Всего: ${durStr(((p.arr - p.dep) / 60000).toInt())}, пересадок ${p.transfers}", "Total: ${durStr(((p.arr - p.dep) / 60000).toInt())}, transfers: ${p.transfers}"), fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 p.segments.forEachIndexed { i, s ->
@@ -148,7 +150,7 @@ fun PlanCard(p: TripPlan, color: Color?, selected: Boolean = false, onClick: () 
                     if (i < p.segments.size - 1) {
                         val m = p.stayMin(i)
                         Text(
-                            "⏱ В ${s.to.name}: ${durStr(m)}" + if (p.segments[i + 1].maxStayExceeded) " (больше желаемого)" else "",
+                            tr("⏱ В ${s.to.name}: ${durStr(m)}", "⏱ In ${s.to.name}: ${durStr(m)}") + if (p.segments[i + 1].maxStayExceeded) tr(" (больше желаемого)", " (longer than wanted)") else "",
                             color = if (m < 0) Color(0xFFD32F2F) else MaterialTheme.colorScheme.tertiary, fontSize = 13.sp,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
@@ -175,8 +177,8 @@ fun CompactPlanCard(p: TripPlan, color: Color, selected: Boolean, onClick: () ->
                 Text(durStr(((p.arr - p.dep) / 60000).toInt()), fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
             Text(
-                (if (p.segments.size > 1) "${p.segments.size} участка · " else "") + "пересадок ${p.transfers}" +
-                    if (selected) " · нажмите ещё раз — подробнее" else "",
+                (if (p.segments.size > 1) tr("${p.segments.size} участка · ", "Parts: ${p.segments.size} · ") else "") + tr("пересадок ${p.transfers}", "transfers: ${p.transfers}") +
+                    if (selected) tr(" · нажмите ещё раз — подробнее", " · tap again for details") else "",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             p.segments.forEach { JourneyBar(it.journey, Modifier.padding(top = 4.dp)) }

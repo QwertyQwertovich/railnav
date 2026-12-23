@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import android.graphics.RectF
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -329,7 +331,7 @@ private fun stopFeatures(p: TripPlan?): FeatureCollection {
             if (s.lat == 0.0 || !seen.add(s.name)) continue
             val f = Feature.fromGeometry(Point.fromLngLat(s.lon, s.lat))
             val t = hhmm(if (dep) s.dep else s.arr)
-            f.addStringProperty("label", "${s.name}  $t${s.platform?.let { " · пл. $it" } ?: ""}")
+            f.addStringProperty("label", tr("${s.name}  $t${s.platform?.let { " · пл. $it" } ?: ""}", "${s.name}  $t${s.platform?.let { " · pl. $it" } ?: ""}"))
             f.addStringProperty("color", color)
             f.properties()?.add("r", JsonPrimitive(if (k == 0 && dep || k == legs.size - 1 && !dep) 7 else 5))
             out += f

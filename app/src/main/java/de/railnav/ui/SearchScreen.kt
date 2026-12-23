@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -102,17 +104,17 @@ import java.time.ZoneOffset
 
 private val STAY_OPTIONS = listOf(0, 10, 15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600, 720, 1440)
 private fun stayLabel(m: Int) = when {
-    m == 0 -> "без остановки"
-    m < 60 -> "$m мин"
-    m % 60 == 0 -> "${m / 60} ч"
-    else -> "${m / 60} ч ${m % 60} мин"
+    m == 0 -> tr("без остановки", "no stop")
+    m < 60 -> tr("$m мин", "$m min")
+    m % 60 == 0 -> tr("${m / 60} ч", "${m / 60} h")
+    else -> tr("${m / 60} ч ${m % 60} мин", "${m / 60} h ${m % 60} min")
 }
 
 fun productsSummary(p: Set<Product>): String = when (p) {
-    Product.railOnly -> "Все поезда"
-    Product.regionalOnly -> "Только региональные: RE, RB, S-Bahn"
-    Product.selectable.toSet() -> "Любой транспорт"
-    else -> Product.selectable.filter { it in p }.joinToString(", ") { it.label.substringBefore(" /") }.ifEmpty { "ничего не выбрано" }
+    Product.railOnly -> tr("Все поезда", "All trains")
+    Product.regionalOnly -> tr("Только региональные: RE, RB, S-Bahn", "Regional only: RE, RB, S-Bahn")
+    Product.selectable.toSet() -> tr("Любой транспорт", "Any transport")
+    else -> Product.selectable.filter { it in p }.joinToString(", ") { it.label.substringBefore(" /") }.ifEmpty { tr("ничего не выбрано", "nothing selected") }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -127,15 +129,15 @@ fun SearchScreen(vm: AppViewModel) {
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Поиск маршрута", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(tr("Поиск маршрута", "Route search"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
 
             Card {
                 Column(Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            PlaceField(if (vm.travel) "Старт (сюда же вернётесь)" else "Откуда", vm.origin) { picker = "origin" }
+                            PlaceField(if (vm.travel) tr("Старт (сюда же вернётесь)", "Start (you will return here)") else tr("Откуда", "From"), vm.origin) { picker = "origin" }
                             vm.vias.forEachIndexed { i, w ->
-                                ViaRow(i, w, label = if (vm.travel) "Город ${i + 1}" else "Через (${i + 1})",
+                                ViaRow(i, w, label = if (vm.travel) tr("Город ${i + 1}", "City ${i + 1}") else tr("Через (${i + 1})", "Via (${i + 1})"),
                                     onPick = { picker = "via:$i" },
                                     onStay = { m -> vm.vias[i] = w.copy(minStayMin = m) },
                                     onMaxStay = { m -> vm.vias[i] = w.copy(maxStayMin = m) },
@@ -143,22 +145,22 @@ fun SearchScreen(vm: AppViewModel) {
                                     onPriority = { p -> vm.vias[i] = w.copy(priority = p) })
                             }
                             if (!vm.travel) PlaceField(
-                                if (vm.roundTrip) "Куда (самая дальняя точка)" else "Куда", vm.destination,
-                                placeholder = if (vm.roundTrip && vm.vias.isNotEmpty()) "можно не указывать: развернётесь в последнем городе" else null,
+                                if (vm.roundTrip) tr("Куда (самая дальняя точка)", "To (the farthest point)") else tr("Куда", "To"), vm.destination,
+                                placeholder = if (vm.roundTrip && vm.vias.isNotEmpty()) tr("можно не указывать: развернётесь в последнем городе", "optional: you will turn back in the last city") else null,
                                 onClear = if (vm.destination != null) ({ vm.destination = null }) else null,
                             ) { picker = "dest" }
                         }
-                        if (!vm.travel) IconButton(onClick = { vm.swap() }) { Icon(Icons.Filled.SwapVert, "Поменять местами") }
+                        if (!vm.travel) IconButton(onClick = { vm.swap() }) { Icon(Icons.Filled.SwapVert, tr("Поменять местами", "Swap")) }
                     }
                     TextButton(onClick = { picker = "addVia" }) {
-                        Icon(Icons.Filled.Add, null); Spacer(Modifier.width(4.dp)); Text(if (vm.travel) "Добавить город" else "Промежуточный город или станция")
+                        Icon(Icons.Filled.Add, null); Spacer(Modifier.width(4.dp)); Text(if (vm.travel) tr("Добавить город", "Add a city") else tr("Промежуточный город или станция", "City or station on the way"))
                     }
                     if (vm.vias.size >= 2) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Строгий порядок точек")
+                                Text(tr("Строгий порядок точек", "Strict order of points"))
                                 Text(
-                                    if (vm.strictOrder) "в указанном порядке" else "порядок подберётся по кратчайшему пути",
+                                    if (vm.strictOrder) tr("в указанном порядке", "in the given order") else tr("порядок подберётся по кратчайшему пути", "the order is chosen by the shortest way"),
                                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -171,9 +173,9 @@ fun SearchScreen(vm: AppViewModel) {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        SegmentedButton(!vm.arriveBy, { vm.arriveBy = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Отправление", maxLines = 1) }
+                        SegmentedButton(!vm.arriveBy, { vm.arriveBy = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(tr("Отправление", "Departures"), maxLines = 1) }
                         SegmentedButton(vm.arriveBy, { vm.arriveBy = true }, SegmentedButtonDefaults.itemShape(1, 2),
-                            enabled = vm.vias.isEmpty() && !vm.roundTrip && !vm.travel) { Text("Прибытие", maxLines = 1) }
+                            enabled = vm.vias.isEmpty() && !vm.roundTrip && !vm.travel) { Text(tr("Прибытие", "Arrivals"), maxLines = 1) }
                     }
                     DateTimeRow(vm.time, { vm.time = it }, nowButton = true)
                     FavoriteTimesRow(vm)
@@ -183,7 +185,7 @@ fun SearchScreen(vm: AppViewModel) {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        val modes = listOf("Туда", "Туда-обратно", "Путешествие")
+                        val modes = listOf(tr("Туда", "One way"), tr("Туда-обратно", "Return trip"), tr("Путешествие", "Tour"))
                         val cur = if (vm.travel) 2 else if (vm.roundTrip) 1 else 0
                         modes.forEachIndexed { i, label ->
                             SegmentedButton(cur == i, {
@@ -193,21 +195,21 @@ fun SearchScreen(vm: AppViewModel) {
                         }
                     }
                     Hint(when {
-                        vm.travel -> "старт и города из списка, в конце — возврат в старт"
-                        vm.roundTrip -> "туда и обратно: покажет, сколько времени будет в каждом городе"
-                        else -> "в одну сторону"
+                        vm.travel -> tr("старт и города из списка, в конце — возврат в старт", "the start and the cities on the list, then back to the start")
+                        vm.roundTrip -> tr("туда и обратно: покажет, сколько времени будет в каждом городе", "there and back: shows how much time you get in each city")
+                        else -> tr("в одну сторону", "one way")
                     })
                     if (vm.roundTrip || vm.travel) {
                         if (!vm.travel) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("В конечной точке:", fontSize = 14.sp)
+                            Text(tr("В конечной точке:", "At the destination:"), fontSize = 14.sp)
                             Spacer(Modifier.width(4.dp))
-                            StayChoice("мин", vm.stayAtDestMin) { vm.stayAtDestMin = it }
+                            StayChoice(tr("мин", "min"), vm.stayAtDestMin) { vm.stayAtDestMin = it }
                             Spacer(Modifier.weight(1f))
                             PriorityChoice(vm.destPriority) { vm.destPriority = it }
                         }
-                        Text(if (vm.travel) "Домой:" else "Обратно:", fontWeight = FontWeight.Medium)
+                        Text(if (vm.travel) tr("Домой:", "Home:") else tr("Обратно:", "Back:"), fontWeight = FontWeight.Medium)
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            val modes = listOf(ReturnMode.EARLIEST to "Рано", ReturnMode.NOT_BEFORE to "Не раньше", ReturnMode.LATEST to "Поздно")
+                            val modes = listOf(ReturnMode.EARLIEST to tr("Рано", "Early"), ReturnMode.NOT_BEFORE to tr("Не раньше", "Not before"), ReturnMode.LATEST to tr("Поздно", "Late"))
                             modes.forEachIndexed { i, (m, label) ->
                                 SegmentedButton(vm.returnMode == m, {
                                     vm.returnMode = m
@@ -217,15 +219,15 @@ fun SearchScreen(vm: AppViewModel) {
                             }
                         }
                         when (vm.returnMode) {
-                            ReturnMode.EARLIEST -> Hint("первым поездом после минимальной стоянки")
+                            ReturnMode.EARLIEST -> Hint(tr("первым поездом после минимальной стоянки", "the first train after the minimum stay"))
                             ReturnMode.NOT_BEFORE -> {
-                                Hint("первым поездом не раньше указанного времени")
+                                Hint(tr("первым поездом не раньше указанного времени", "the first train not before the given time"))
                                 DateTimeRow(vm.returnTime ?: vm.time,
                                     { vm.returnTime = it }, nowButton = false)
                             }
                             ReturnMode.LATEST -> {
-                                Hint(if (vm.returnTime == null) "последним поездом, который довезёт домой до конца дня"
-                                else "последним поездом с прибытием домой до указанного времени")
+                                Hint(if (vm.returnTime == null) tr("последним поездом, который довезёт домой до конца дня", "the last train that gets you home before the day ends")
+                                else tr("последним поездом с прибытием домой до указанного времени", "the last train that arrives home by the given time"))
                                 ReturnByRow(vm)
                             }
                         }
@@ -237,16 +239,16 @@ fun SearchScreen(vm: AppViewModel) {
                 Icon(Icons.Filled.DirectionsRailway, null)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Транспорт", fontSize = 12.sp)
+                    Text(tr("Транспорт", "Transport"), fontSize = 12.sp)
                     Text(productsSummary(vm.products), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
 
             TextButton(onClick = {
                 val text = clipboard.getText()?.text.orEmpty()
-                if (!vm.importText(text)) vm.error = "В буфере обмена нет ссылки railnav://"
+                if (!vm.importText(text)) vm.error = tr("В буфере обмена нет ссылки railnav://", "The clipboard has no railnav:// link")
             }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.ContentPaste, null); Spacer(Modifier.width(8.dp)); Text("Открыть маршрут из буфера обмена")
+                Icon(Icons.Filled.ContentPaste, null); Spacer(Modifier.width(8.dp)); Text(tr("Открыть маршрут из буфера обмена", "Open a route from the clipboard"))
             }
         }
 
@@ -255,7 +257,7 @@ fun SearchScreen(vm: AppViewModel) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 vm.error?.let { if (vm.screen == Screen.Search) Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
                 Button(onClick = { vm.search() }, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                    Icon(Icons.Filled.Search, null); Spacer(Modifier.width(8.dp)); Text("Найти маршрут", fontSize = 16.sp)
+                    Icon(Icons.Filled.Search, null); Spacer(Modifier.width(8.dp)); Text(tr("Найти маршрут", "Find a route"), fontSize = 16.sp)
                 }
             }
         }
@@ -293,13 +295,13 @@ private fun ReturnByRow(vm: AppViewModel) {
     fun at(h: Int) = (if (h < 5) day.plusDays(1) else day).atTime(h, 0).atZone(zone).toInstant().toEpochMilli()
     val presets = listOf(20, 22, 0, 1)
     var custom by remember { mutableStateOf(vm.returnTime != null && presets.none { at(it) == vm.returnTime }) }
-    Text("Быть дома до:")
+    Text(tr("Быть дома до:", "Be home by:"))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         // no time chosen = midnight (same as the 0:00 button)
         for (h in presets) FilterChip(!custom && (vm.returnTime == at(h) || (h == 0 && vm.returnTime == null)),
             { vm.returnTime = at(h); custom = false },
             label = { Text("%d:00".format(h)) })
-        FilterChip(custom, { custom = true; if (vm.returnTime == null) vm.returnTime = at(21) }, label = { Text("своё время") })
+        FilterChip(custom, { custom = true; if (vm.returnTime == null) vm.returnTime = at(21) }, label = { Text(tr("своё время", "own time")) })
     }
     if (custom) vm.returnTime?.let { rt -> DateTimeRow(rt, { vm.returnTime = it }, nowButton = false) }
 }
@@ -311,21 +313,21 @@ private fun Hint(text: String) = Text(text, fontSize = 12.sp, color = MaterialTh
 @Composable
 fun TransportSheet(selected: Set<Product>, onChange: (Set<Product>) -> Unit, onDone: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Транспорт", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(tr("Транспорт", "Transport"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = { onChange(Product.railOnly) }) { Text("Все поезда") }
+            OutlinedButton(onClick = { onChange(Product.railOnly) }) { Text(tr("Все поезда", "All trains")) }
             OutlinedButton(onClick = { onChange(Product.regionalOnly) }) { Text("RE + RB + S") }
-            OutlinedButton(onClick = { onChange(Product.selectable.toSet()) }) { Text("Всё") }
+            OutlinedButton(onClick = { onChange(Product.selectable.toSet()) }) { Text(tr("Всё", "All")) }
         }
-        Text("Поезда", fontWeight = FontWeight.Medium)
+        Text(tr("Поезда", "Trains"), fontWeight = FontWeight.Medium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (p in Product.selectable.filter { it.isRail }) ProductChip(p, p in selected) { onChange(if (p in selected) selected - p else selected + p) }
         }
-        Text("Городской и другой транспорт", fontWeight = FontWeight.Medium)
+        Text(tr("Городской и другой транспорт", "City and other transport"), fontWeight = FontWeight.Medium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (p in Product.selectable.filter { !it.isRail }) ProductChip(p, p in selected) { onChange(if (p in selected) selected - p else selected + p) }
         }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Готово") }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(tr("Готово", "Done")) }
     }
 }
 
@@ -356,37 +358,37 @@ private fun FavoriteTimesRow(vm: AppViewModel) {
             modifier = Modifier.clickable { saveDialog = true }) {
             Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-                Text("запомнить время", fontSize = 13.sp, maxLines = 1)
+                Text(tr("запомнить время", "remember time"), fontSize = 13.sp, maxLines = 1)
             }
         }
     }
     if (saveDialog) {
         val z = Instant.ofEpochMilli(vm.time).atZone(ZoneId.systemDefault())
         val options = listOf(
-            FavoriteTime(z.dayOfWeek.value, z.hour, z.minute) to "Ближайшее ${FavoriteTime.WEEKDAYS_LONG[z.dayOfWeek.value - 1]} в ${hhmm(vm.time)}",
-            FavoriteTime(-1, z.hour, z.minute) to "Завтра в ${hhmm(vm.time)}",
-            FavoriteTime(0, z.hour, z.minute) to "Сегодня в ${hhmm(vm.time)}",
+            FavoriteTime(z.dayOfWeek.value, z.hour, z.minute) to tr("Ближайшее ${FavoriteTime.WEEKDAYS_LONG[z.dayOfWeek.value - 1]} в ${hhmm(vm.time)}", "Next ${FavoriteTime.WEEKDAYS_LONG[z.dayOfWeek.value - 1]} at ${hhmm(vm.time)}"),
+            FavoriteTime(-1, z.hour, z.minute) to tr("Завтра в ${hhmm(vm.time)}", "Tomorrow at ${hhmm(vm.time)}"),
+            FavoriteTime(0, z.hour, z.minute) to tr("Сегодня в ${hhmm(vm.time)}", "Today at ${hhmm(vm.time)}"),
         )
         AlertDialog(
             onDismissRequest = { saveDialog = false },
-            title = { Text("Запомнить время отправления") },
+            title = { Text(tr("Запомнить время отправления", "Remember departure time")) },
             text = {
                 Column {
-                    Text("Выберите правило (время берётся из поля выше). Удалить: долгое нажатие на кнопку.", fontSize = 13.sp)
+                    Text(tr("Выберите правило (время берётся из поля выше). Удалить: долгое нажатие на кнопку.", "Choose a rule (the time comes from the field above). To delete, long-press the button."), fontSize = 13.sp)
                     options.forEach { (t, label) ->
                         TextButton(onClick = { vm.addFavoriteTime(t); saveDialog = false }) { Text(label) }
                     }
                 }
             },
-            confirmButton = {}, dismissButton = { TextButton(onClick = { saveDialog = false }) { Text("Отмена") } }
+            confirmButton = {}, dismissButton = { TextButton(onClick = { saveDialog = false }) { Text(tr("Отмена", "Cancel")) } }
         )
     }
     deleteAsk?.let { t ->
         AlertDialog(
             onDismissRequest = { deleteAsk = null },
-            title = { Text("Удалить «${t.label()}»?") },
-            confirmButton = { TextButton(onClick = { vm.removeFavoriteTime(t); deleteAsk = null }) { Text("Удалить") } },
-            dismissButton = { TextButton(onClick = { deleteAsk = null }) { Text("Отмена") } }
+            title = { Text(tr("Удалить «${t.label()}»?", "Delete “${t.label()}”?")) },
+            confirmButton = { TextButton(onClick = { vm.removeFavoriteTime(t); deleteAsk = null }) { Text(tr("Удалить", "Delete")) } },
+            dismissButton = { TextButton(onClick = { deleteAsk = null }) { Text(tr("Отмена", "Cancel")) } }
         )
     }
 }
@@ -399,14 +401,14 @@ private fun PlaceField(label: String, place: Place?, placeholder: String? = null
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (place?.isCity == true) Icons.Filled.LocationCity else Icons.Filled.Train, null, Modifier.padding(end = 6.dp).size(20.dp))
                 Column {
-                    Text(place?.displayName() ?: placeholder ?: "Выберите станцию или город",
+                    Text(place?.displayName() ?: placeholder ?: tr("Выберите станцию или город", "Choose a station or city"),
                         fontSize = if (place == null && placeholder != null) 14.sp else 17.sp,
                         color = if (place == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                     place?.region?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
                 }
             }
         }
-        if (onClear != null) IconButton(onClick = onClear) { Icon(Icons.Filled.Close, "Очистить", Modifier.size(18.dp)) }
+        if (onClear != null) IconButton(onClick = onClear) { Icon(Icons.Filled.Close, tr("Очистить", "Clear"), Modifier.size(18.dp)) }
     }
     HorizontalDivider()
 }
@@ -418,11 +420,11 @@ private fun ViaRow(i: Int, w: Waypoint, label: String, onPick: () -> Unit, onSta
         PlaceField(label, w.place, onClear = onRemove, onClick = onPick)
         // min and max stay on one line
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StayChoice("мин", w.minStayMin, onChange = onStay)
+            StayChoice(tr("мин", "min"), w.minStayMin, onChange = onStay)
             Spacer(Modifier.weight(1f))
             PriorityChoice(w.priority, onPriority)
             Spacer(Modifier.weight(1f))
-            StayChoice("макс", w.maxStayMin ?: -1, allowNone = true) { onMaxStay(if (it < 0) null else it) }
+            StayChoice(tr("макс", "max"), w.maxStayMin ?: -1, allowNone = true) { onMaxStay(if (it < 0) null else it) }
         }
     }
 }
@@ -433,10 +435,10 @@ private fun StayChoice(label: String, value: Int, allowNone: Boolean = false, on
     Box {
         TextButton(onClick = { open = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)) {
             Text("$label ", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(if (value < 0) "любая" else stayLabel(value), fontSize = 14.sp, maxLines = 1)
+            Text(if (value < 0) tr("любая", "any") else stayLabel(value), fontSize = 14.sp, maxLines = 1)
         }
         DropdownMenu(open, { open = false }) {
-            if (allowNone) DropdownMenuItem(text = { Text("любая") }, onClick = { onChange(-1); open = false })
+            if (allowNone) DropdownMenuItem(text = { Text(tr("любая", "any")) }, onClick = { onChange(-1); open = false })
             for (m in STAY_OPTIONS) DropdownMenuItem(text = { Text(stayLabel(m)) }, onClick = { onChange(m); open = false })
         }
     }
@@ -452,9 +454,9 @@ private fun PriorityChoice(value: Int, onChange: (Int) -> Unit) {
             Text(labels[value] ?: "★★", fontSize = 14.sp, maxLines = 1)
         }
         DropdownMenu(open, { open = false }) {
-            Text("Приоритет: сколько свободного времени\nдостанется этому городу", fontSize = 12.sp,
+            Text(tr("Приоритет: сколько свободного времени\nдостанется этому городу", "Priority: how much free time\nthis city gets"), fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            for ((k, l) in listOf(1 to "★  низкий", 2 to "★★  обычный", 3 to "★★★  высокий"))
+            for ((k, l) in listOf(1 to tr("★  низкий", "★  low"), 2 to tr("★★  обычный", "★★  normal"), 3 to tr("★★★  высокий", "★★★  high")))
                 DropdownMenuItem(text = { Text(l) }, onClick = { onChange(k); open = false })
         }
     }
@@ -466,9 +468,9 @@ private fun StayPicker(label: String, value: Int, allowNone: Boolean = false, on
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
         Box {
-            TextButton(onClick = { open = true }) { Text(if (value < 0) "не важно" else stayLabel(value), maxLines = 1) }
+            TextButton(onClick = { open = true }) { Text(if (value < 0) tr("не важно", "any") else stayLabel(value), maxLines = 1) }
             DropdownMenu(open, { open = false }) {
-                if (allowNone) DropdownMenuItem(text = { Text("не важно") }, onClick = { onChange(-1); open = false })
+                if (allowNone) DropdownMenuItem(text = { Text(tr("не важно", "any")) }, onClick = { onChange(-1); open = false })
                 for (m in STAY_OPTIONS) DropdownMenuItem(text = { Text(stayLabel(m)) }, onClick = { onChange(m); open = false })
             }
         }
@@ -487,7 +489,7 @@ fun DateTimeRow(time: Long, onChange: (Long) -> Unit, nowButton: Boolean) {
         Spacer(Modifier.width(8.dp))
         OutlinedButton(onClick = { showTime = true }) { Text(hhmm(time), fontWeight = FontWeight.Bold, maxLines = 1) }
         Spacer(Modifier.weight(1f))
-        if (nowButton) TextButton(onClick = { onChange(System.currentTimeMillis()) }) { Text("Сейчас", maxLines = 1) }
+        if (nowButton) TextButton(onClick = { onChange(System.currentTimeMillis()) }) { Text(tr("Сейчас", "Now"), maxLines = 1) }
     }
     if (showDate) {
         val st = rememberDatePickerState(initialSelectedDateMillis = zdt.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
@@ -538,10 +540,10 @@ fun PlacePicker(vm: AppViewModel, onDismiss: () -> Unit, onPick: (Place) -> Unit
         Surface(Modifier.fillMaxSize()) {
             Column {
                 Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+                    IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Назад", "Back")) }
                     OutlinedTextField(
                         query, { query = it }, Modifier.weight(1f).focusRequester(focus),
-                        placeholder = { Text("Станция или город") }, singleLine = true,
+                        placeholder = { Text(tr("Станция или город", "Station or city")) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { scope.launch { runCatching { results = vm.searchPlaces(query) } } }),
                         trailingIcon = { if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
@@ -551,16 +553,16 @@ fun PlacePicker(vm: AppViewModel, onDismiss: () -> Unit, onPick: (Place) -> Unit
                 LazyColumn {
                     if (query.trim().length < 2) {
                         if (vm.favorites.isNotEmpty()) {
-                            item { SectionTitle("Избранное") }
+                            item { SectionTitle(tr("Избранное", "Favourites")) }
                             items(vm.favorites, key = { "f" + it.name + it.isCity }) { p -> PlaceRow(vm, p, Icons.Filled.Star, onPick) }
                         }
                         val recents = vm.recents.filter { r -> !vm.isFavorite(r) }
                         if (recents.isNotEmpty()) {
-                            item { SectionTitle("Недавние") }
+                            item { SectionTitle(tr("Недавние", "Recent")) }
                             items(recents, key = { "r" + it.name + it.isCity }) { p -> PlaceRow(vm, p, Icons.Filled.History, onPick) }
                         }
                         if (vm.favorites.isEmpty()) item {
-                            Text("Нажмите ☆ у станции или города, чтобы добавить в избранное.", Modifier.padding(16.dp),
+                            Text(tr("Нажмите ☆ у станции или города, чтобы добавить в избранное.", "Tap ☆ next to a station or city to add it to favourites."), Modifier.padding(16.dp),
                                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     } else {
@@ -580,16 +582,16 @@ private fun SectionTitle(t: String) = Text(t, Modifier.padding(16.dp, 8.dp), fon
 @Composable
 private fun PlaceRow(vm: AppViewModel, p: Place, icon: androidx.compose.ui.graphics.vector.ImageVector, onPick: (Place) -> Unit) {
     ListItem(
-        headlineContent = { Text(if (p.isCity) "${p.name} — любой вокзал" else p.name) },
+        headlineContent = { Text(if (p.isCity) tr("${p.name} — любой вокзал", "${p.name}: any station") else p.name) },
         supportingContent = {
-            Text(listOfNotNull(if (p.isCity) "город" else "станция", p.region,
-                if (p.isCity && p.radiusKm > 0) "≈ ${"%.0f".format(p.radiusKm)} км" else null).joinToString(" · "), fontSize = 12.sp, maxLines = 1,
+            Text(listOfNotNull(if (p.isCity) tr("город", "city") else tr("станция", "station"), p.region,
+                if (p.isCity && p.radiusKm > 0) tr("≈ ${"%.0f".format(p.radiusKm)} км", "≈ ${"%.0f".format(p.radiusKm)} km") else null).joinToString(" · "), fontSize = 12.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         },
         leadingContent = { Icon(icon, null) },
         trailingContent = {
             IconButton(onClick = { vm.toggleFavorite(p) }) {
-                Icon(if (vm.isFavorite(p)) Icons.Filled.Star else Icons.Filled.StarBorder, "Избранное",
+                Icon(if (vm.isFavorite(p)) Icons.Filled.Star else Icons.Filled.StarBorder, tr("Избранное", "Favourites"),
                     tint = if (vm.isFavorite(p)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },

@@ -1,5 +1,8 @@
 package de.railnav.ui
 
+import de.railnav.tr
+import de.railnav.UI_LOCALE
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,10 +45,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val hm = DateTimeFormatter.ofPattern("HH:mm")
-private val dm = DateTimeFormatter.ofPattern("EE, dd.MM.", java.util.Locale("ru"))
+private val dm = DateTimeFormatter.ofPattern("EE, dd.MM.", UI_LOCALE)
 fun hhmm(ms: Long?): String = ms?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(hm) } ?: "--:--"
 fun dayStr(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(dm)
-fun durStr(min: Int): String = if (min >= 60) "${min / 60} ч ${min % 60} мин" else "$min мин"
+fun durStr(min: Int): String = if (min >= 60) tr("${min / 60} ч ${min % 60} мин", "${min / 60} h ${min % 60} min") else tr("$min мин", "$min min")
 
 val RouteColors = listOf(
     Color(0xFFC62828), Color(0xFF1565C0), Color(0xFF2E7D32), Color(0xFFEF6C00),
@@ -122,8 +125,8 @@ fun StopTimes(s: StopTime, width: androidx.compose.ui.unit.Dp = 96.dp) {
     val split = s.arrPlanned != null && s.depPlanned != null && s.depPlanned - s.arrPlanned > 60_000
     Column(Modifier.width(width)) {
         if (split) {
-            TimeLine("пр", s.arrPlanned, s.arrRt)
-            TimeLine("от", s.depPlanned, s.depRt)
+            TimeLine(tr("пр", "arr"), s.arrPlanned, s.arrRt)
+            TimeLine(tr("от", "dep"), s.depPlanned, s.depRt)
         } else TimeLine(null, s.depPlanned ?: s.arrPlanned, s.depRt ?: s.arrRt)
     }
 }
@@ -145,7 +148,7 @@ private fun TimeLine(label: String?, planned: Long?, rt: Long?) {
 fun Platform(s: StopTime, arrival: Boolean) {
     val p = s.platform ?: return
     Text(
-        "пл. $p",
+        tr("пл. $p", "pl. $p"),
         color = if (s.platformChanged) Color(0xFFD32F2F) else MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = if (s.platformChanged) FontWeight.Bold else FontWeight.Normal,
         fontSize = 13.sp, maxLines = 1, softWrap = false
@@ -194,7 +197,7 @@ fun JourneySummary(j: Journey, color: Color? = null) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(durStr(j.durationMin), fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
-                Text(if (j.transfers == 0) "без пересадок" else "пересадок: ${j.transfers}", fontSize = 12.sp,
+                Text(if (j.transfers == 0) tr("без пересадок", "direct") else tr("пересадок: ${j.transfers}", "transfers: ${j.transfers}"), fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
@@ -202,10 +205,10 @@ fun JourneySummary(j: Journey, color: Color? = null) {
         JourneyBar(j)
         Spacer(Modifier.height(4.dp))
         Text(
-            "${j.first.name}${j.first.platform?.let { " (пл. $it)" } ?: ""} → ${j.last.name}",
+            tr("${j.first.name}${j.first.platform?.let { " (пл. $it)" } ?: ""} → ${j.last.name}", "${j.first.name}${j.first.platform?.let { " (pl. $it)" } ?: ""} → ${j.last.name}"),
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         val warn = j.legs.any { it.from.cancelled || it.to.cancelled }
-        if (warn) Text("Есть отмены!", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        if (warn) Text(tr("Есть отмены!", "Has cancellations!"), color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }

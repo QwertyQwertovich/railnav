@@ -1,5 +1,7 @@
 package de.railnav.data
 
+import de.railnav.tr
+
 import android.content.Context
 import de.railnav.offline.OfflineProvider
 
@@ -20,9 +22,9 @@ object Providers {
     }
 
     val choices = listOf(
-        "transitous" to "Transitous (MOTIS) — вся Европа, открытые данные",
-        "db" to "Deutsche Bahn (bahn.de) — неофициальный API, может блокироваться",
-        "offline" to "Только офлайн (скачанное расписание GTFS)",
+        "transitous" to tr("Transitous (MOTIS) — вся Европа, открытые данные", "Transitous (MOTIS): all of Europe, open data"),
+        "db" to tr("Deutsche Bahn (bahn.de) — неофициальный API, может блокироваться", "Deutsche Bahn (bahn.de): unofficial API, may get blocked"),
+        "offline" to tr("Только офлайн (скачанное расписание GTFS)", "Offline only (downloaded GTFS timetable)"),
     )
 }
 

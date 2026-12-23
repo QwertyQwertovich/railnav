@@ -1,5 +1,7 @@
 package de.railnav.notify
 
+import de.railnav.tr
+
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -43,12 +45,12 @@ object TripNotifications {
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_EVENTS, "Отправление и прибытие", NotificationManager.IMPORTANCE_HIGH))
-        nm.createNotificationChannel(NotificationChannel(CH_LIVE, "Текущая поездка", NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Опоздания и пересадки", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_EVENTS, tr("Отправление и прибытие", "Departure and arrival"), NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_LIVE, tr("Текущая поездка", "Current trip"), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_ALERT, tr("Опоздания и пересадки", "Delays and transfers"), NotificationManager.IMPORTANCE_HIGH))
     }
 
-    private fun plat(p: String?) = p?.let { ", пл. $it" } ?: ""
+    private fun plat(p: String?) = p?.let { tr(", пл. $it", ", pl. $it") } ?: ""
     /** "21:32 (+5)": planned time with the delay right next to it. */
     private fun tp(planned: Long, delayMin: Int) = t(planned) + if (delayMin > 0) " (+$delayMin)" else ""
     private fun legName(l: Leg) = l.line + (l.direction?.let { " → $it" } ?: "")
@@ -61,22 +63,22 @@ object TripNotifications {
             val next = legs.getOrNull(i + 1)
             val depText = buildString {
                 append("${tp(l.from.depPlanned ?: l.dep, l.from.depDelayMin)} ${l.from.name}${plat(l.from.platform)}")
-                if (l.from.platformChanged) append(" — смена платформы!")
-                append("\nПрибытие ${tp(l.to.arrPlanned ?: l.arr, l.to.arrDelayMin)} ${l.to.name}${plat(l.to.platform)}")
+                if (l.from.platformChanged) append(tr(" — смена платформы!", " (platform change!)"))
+                append(tr("\nПрибытие ${tp(l.to.arrPlanned ?: l.arr, l.to.arrDelayMin)} ${l.to.name}${plat(l.to.platform)}", "\nArrival ${tp(l.to.arrPlanned ?: l.arr, l.to.arrDelayMin)} ${l.to.name}${plat(l.to.platform)}"))
             }
-            out += TripEvent(l.dep - s.notifyBeforeDepMin * 60_000L, "dep$i", "Отправление: ${legName(l)}", depText)
+            out += TripEvent(l.dep - s.notifyBeforeDepMin * 60_000L, "dep$i", tr("Отправление: ${legName(l)}", "Departure: ${legName(l)}"), depText)
             val arrText = buildString {
-                append("Прибытие ${tp(l.to.arrPlanned ?: l.arr, l.to.arrDelayMin)}${plat(l.to.platform)}")
+                append(tr("Прибытие ${tp(l.to.arrPlanned ?: l.arr, l.to.arrDelayMin)}${plat(l.to.platform)}", "Arrival ${tp(l.to.arrPlanned ?: l.arr, l.to.arrDelayMin)}${plat(l.to.platform)}"))
                 if (next != null) {
                     val slack = (next.dep - l.arr) / 60000
                     if (next.from.name == l.to.name) {
-                        append("\nПересадка: ${legName(next)} в ${t(next.dep)}${plat(next.from.platform)} — $slack мин")
+                        append(tr("\nПересадка: ${legName(next)} в ${t(next.dep)}${plat(next.from.platform)} — $slack мин", "\nTransfer: ${legName(next)} at ${t(next.dep)}${plat(next.from.platform)}, $slack min"))
                     } else {
-                        append("\nДалее: ${next.from.name}, ${legName(next)} в ${t(next.dep)}${plat(next.from.platform)}")
+                        append(tr("\nДалее: ${next.from.name}, ${legName(next)} в ${t(next.dep)}${plat(next.from.platform)}", "\nNext: ${next.from.name}, ${legName(next)} at ${t(next.dep)}${plat(next.from.platform)}"))
                     }
-                } else append("\nКонечная точка поездки")
+                } else append(tr("\nКонечная точка поездки", "\nEnd of the trip"))
             }
-            out += TripEvent(l.arr - s.notifyBeforeArrMin * 60_000L, "arr$i", "Скоро ${l.to.name}", arrText)
+            out += TripEvent(l.arr - s.notifyBeforeArrMin * 60_000L, "arr$i", tr("Скоро ${l.to.name}", "Soon: ${l.to.name}"), arrText)
         }
         return out
     }
@@ -158,9 +160,9 @@ object TripNotifications {
         val cur = legs.firstOrNull { now in it.dep..it.arr }
         val next = legs.firstOrNull { it.dep > now }
         val text = buildString {
-            if (cur != null) append("Сейчас: ${legName(cur)}, прибытие ${t(cur.arr)} ${cur.to.name}${plat(cur.to.platform)}\n")
-            if (next != null) append("Далее: ${legName(next)} в ${t(next.dep)} от ${next.from.name}${plat(next.from.platform)}")
-        }.trim().ifEmpty { "Прибытие ${t(p.arr)}" }
+            if (cur != null) append(tr("Сейчас: ${legName(cur)}, прибытие ${t(cur.arr)} ${cur.to.name}${plat(cur.to.platform)}\n", "Now: ${legName(cur)}, arrival ${t(cur.arr)} ${cur.to.name}${plat(cur.to.platform)}\n"))
+            if (next != null) append(tr("Далее: ${legName(next)} в ${t(next.dep)} от ${next.from.name}${plat(next.from.platform)}", "Next: ${legName(next)} at ${t(next.dep)} from ${next.from.name}${plat(next.from.platform)}"))
+        }.trim().ifEmpty { tr("Прибытие ${t(p.arr)}", "Arrival ${t(p.arr)}") }
         post(ctx, p.id.hashCode(), CH_LIVE, p.title, text, openPlanIntent(ctx, p.id), ongoing = true)
     }
 }
@@ -211,7 +213,7 @@ class RealtimeWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             if ((broken - before).isNotEmpty() || stayBroken) {
                 TripNotifications.post(
                     applicationContext, (p.id + "alert").hashCode(), TripNotifications.CH_ALERT,
-                    "Пересадка под угрозой", "Из-за опоздания можно не успеть на пересадку в поездке «${p.title}». Нажмите, чтобы найти альтернативы.",
+                    tr("Пересадка под угрозой", "Transfer at risk"), tr("Из-за опоздания можно не успеть на пересадку в поездке «${p.title}». Нажмите, чтобы найти альтернативы.", "Because of a delay you may miss a transfer on the trip “${p.title}”. Tap to find alternatives."),
                     TripNotifications.openPlanIntent(applicationContext, p.id, alternatives = true),
                 )
             }

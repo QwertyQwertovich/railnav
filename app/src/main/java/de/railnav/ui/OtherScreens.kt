@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import android.app.AlarmManager
 import android.content.Intent
 import android.net.Uri
@@ -64,14 +66,14 @@ fun SavedScreen(vm: AppViewModel) {
     val (upcoming, past) = vm.saved.partition { it.arr > now }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Сохранённые поездки", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+        item { Text(tr("Сохранённые поездки", "Saved trips"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
         if (vm.saved.isEmpty()) item {
-            Text("Пока пусто. Откройте найденный маршрут и нажмите закладку. Сохранённые поездки доступны без сети.",
+            Text(tr("Пока пусто. Откройте найденный маршрут и нажмите закладку. Сохранённые поездки доступны без сети.", "Empty so far. Open a route you found and tap the bookmark. Saved trips work without a network."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (upcoming.isNotEmpty()) item { Text("Предстоящие", fontWeight = FontWeight.Medium) }
+        if (upcoming.isNotEmpty()) item { Text(tr("Предстоящие", "Upcoming"), fontWeight = FontWeight.Medium) }
         items(upcoming, key = { it.id }) { p -> SavedItem(vm, p) }
-        if (past.isNotEmpty()) item { Text("Прошедшие", fontWeight = FontWeight.Medium) }
+        if (past.isNotEmpty()) item { Text(tr("Прошедшие", "Past"), fontWeight = FontWeight.Medium) }
         items(past, key = { it.id }) { p -> SavedItem(vm, p) }
     }
 }
@@ -84,8 +86,8 @@ private fun SavedItem(vm: AppViewModel, p: de.railnav.model.TripPlan) {
                 Text(p.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("${dayStr(p.dep)} ${hhmm(p.dep)} → ${hhmm(p.arr)}", fontSize = 13.sp)
             }
-            if (p.notify) Icon(Icons.Filled.NotificationsActive, "Уведомления включены", tint = MaterialTheme.colorScheme.primary)
-            IconButton(onClick = { vm.deleteSaved(p) }) { Icon(Icons.Filled.Delete, "Удалить") }
+            if (p.notify) Icon(Icons.Filled.NotificationsActive, tr("Уведомления включены", "Notifications are on"), tint = MaterialTheme.colorScheme.primary)
+            IconButton(onClick = { vm.deleteSaved(p) }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete")) }
         }
         PlanCard(p, null) { vm.open(p) }
     }
@@ -104,11 +106,11 @@ fun SettingsScreen(vm: AppViewModel) {
     var feeds by remember { mutableStateOf(s.feeds.joinToString("\n")) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Настройки", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(tr("Настройки", "Settings"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
 
         Card {
             Column(Modifier.padding(12.dp)) {
-                Text("Источник расписаний", fontWeight = FontWeight.Medium)
+                Text(tr("Источник расписаний", "Timetable source"), fontWeight = FontWeight.Medium)
                 for ((id, label) in Providers.choices) {
                     Row(Modifier.fillMaxWidth().selectable(provider == id) { provider = id; s.provider = id }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -117,11 +119,11 @@ fun SettingsScreen(vm: AppViewModel) {
                     }
                 }
                 if (provider == "db") Text(
-                    "API bahn.de неофициальный: DB может временно блокировать частые запросы. Тогда приложение покажет ошибку — переключитесь на Transitous.",
+                    tr("API bahn.de неофициальный: DB может временно блокировать частые запросы. Тогда приложение покажет ошибку — переключитесь на Transitous.", "The bahn.de API is unofficial: DB may temporarily block frequent requests. The app will then show an error; switch to Transitous."),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.tertiary
                 )
                 if (provider != "offline") Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Без сети использовать офлайн-расписание", Modifier.weight(1f), fontSize = 14.sp)
+                    Text(tr("Без сети использовать офлайн-расписание", "Use the offline timetable without a network"), Modifier.weight(1f), fontSize = 14.sp)
                     Switch(fallback, { fallback = it; s.offlineFallback = it })
                 }
             }
@@ -129,34 +131,34 @@ fun SettingsScreen(vm: AppViewModel) {
 
         Card {
             Column(Modifier.padding(12.dp)) {
-                Text("Мин. время пересадки: ${minTr.toInt()} мин", fontSize = 14.sp)
+                Text(tr("Мин. время пересадки: ${minTr.toInt()} мин", "Min. transfer time: ${minTr.toInt()} min"), fontSize = 14.sp)
                 Slider(minTr, { minTr = it }, valueRange = 0f..20f, steps = 19, onValueChangeFinished = { s.minTransferMin = minTr.toInt() })
                 var autoR by remember { mutableStateOf(s.cityRadiusAuto) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Авторадиус города", fontSize = 14.sp)
-                        Text("по площади города из встроенного списка (~1500 городов): Берлин ≈ 19 км, Йена ≈ 7 км",
+                        Text(tr("Авторадиус города", "Automatic city radius"), fontSize = 14.sp)
+                        Text(tr("по площади города из встроенного списка (~1500 городов): Берлин ≈ 19 км, Йена ≈ 7 км", "by city area from a built-in list (~1500 cities): Berlin ≈ 19 km, Jena ≈ 7 km"),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(autoR, { autoR = it; s.cityRadiusAuto = it })
                 }
-                Text(if (autoR) "Радиус для городов не из списка: ${radius.toInt()} км" else "Радиус «любой вокзал города»: ${radius.toInt()} км", fontSize = 14.sp)
+                Text(if (autoR) tr("Радиус для городов не из списка: ${radius.toInt()} км", "Radius for cities not on the list: ${radius.toInt()} km") else tr("Радиус «любой вокзал города»: ${radius.toInt()} км", "“Any station in the city” radius: ${radius.toInt()} km"), fontSize = 14.sp)
                 Slider(radius, { radius = it }, valueRange = 3f..30f, onValueChangeFinished = { s.cityRadiusKm = radius.toInt() })
             }
         }
 
         Card {
             Column(Modifier.padding(12.dp)) {
-                Text("Уведомления", fontWeight = FontWeight.Medium)
-                Text("За ${nDep.toInt()} мин до отправления", fontSize = 14.sp)
+                Text(tr("Уведомления", "Notifications"), fontWeight = FontWeight.Medium)
+                Text(tr("За ${nDep.toInt()} мин до отправления", "${nDep.toInt()} min before departure"), fontSize = 14.sp)
                 Slider(nDep, { nDep = it }, valueRange = 0f..60f, onValueChangeFinished = { s.notifyBeforeDepMin = nDep.toInt() })
-                Text("За ${nArr.toInt()} мин до прибытия / пересадки", fontSize = 14.sp)
+                Text(tr("За ${nArr.toInt()} мин до прибытия / пересадки", "${nArr.toInt()} min before arrival / transfer"), fontSize = 14.sp)
                 Slider(nArr, { nArr = it }, valueRange = 0f..30f, onValueChangeFinished = { s.notifyBeforeArrMin = nArr.toInt() })
                 if (Build.VERSION.SDK_INT >= 31 && !ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
-                    Text("Чтобы уведомления приходили точно в срок, разрешите точные будильники:", fontSize = 12.sp)
+                    Text(tr("Чтобы уведомления приходили точно в срок, разрешите точные будильники:", "For notifications to arrive exactly on time, allow exact alarms:"), fontSize = 12.sp)
                     OutlinedButton(onClick = {
                         ctx.startActivity(Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
-                    }) { Text("Разрешить точные будильники") }
+                    }) { Text(tr("Разрешить точные будильники", "Allow exact alarms")) }
                 }
             }
         }
@@ -166,8 +168,8 @@ fun SettingsScreen(vm: AppViewModel) {
                 Icon(Icons.Filled.CloudDownload, null)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Офлайн-расписание", fontWeight = FontWeight.Medium)
-                    Text(vm.offlineInfo?.let { "загружено · ${vm.offlineSizeMb} МБ" } ?: "не загружено — поиск без сети недоступен",
+                    Text(tr("Офлайн-расписание", "Offline timetable"), fontWeight = FontWeight.Medium)
+                    Text(vm.offlineInfo?.let { tr("загружено · ${vm.offlineSizeMb} МБ", "loaded · ${vm.offlineSizeMb} MB") } ?: tr("не загружено — поиск без сети недоступен", "not loaded, search without a network is unavailable"),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
@@ -178,8 +180,8 @@ fun SettingsScreen(vm: AppViewModel) {
                 var cityMain by remember { mutableStateOf(s.cityMainStations) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Город — основные вокзалы", fontSize = 14.sp)
-                        Text("Halle → Hbf; где нет Hbf (Jena) — главные станции. Выкл.: любая станция в радиусе.",
+                        Text(tr("Город — основные вокзалы", "City means its main stations"), fontSize = 14.sp)
+                        Text(tr("Halle → Hbf; где нет Hbf (Jena) — главные станции. Выкл.: любая станция в радиусе.", "Halle → Hbf; where there is no Hbf (Jena), the main stations. Off: any station within the radius."),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(cityMain, { cityMain = it; s.cityMainStations = it })
@@ -190,21 +192,21 @@ fun SettingsScreen(vm: AppViewModel) {
         Card {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 var auto by remember { mutableStateOf(s.autoUpdateCheck) }
-                Text("Обновления · версия ${de.railnav.store.Updates.currentVersion}", fontWeight = FontWeight.Medium)
+                Text(tr("Обновления · версия ${de.railnav.store.Updates.currentVersion}", "Updates · version ${de.railnav.store.Updates.currentVersion}"), fontWeight = FontWeight.Medium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Проверять автоматически", Modifier.weight(1f), fontSize = 14.sp)
+                    Text(tr("Проверять автоматически", "Check automatically"), Modifier.weight(1f), fontSize = 14.sp)
                     Switch(auto, { auto = it; s.autoUpdateCheck = it; de.railnav.store.Updates.scheduleDaily(ctx, it) })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { vm.checkForUpdate(manual = true) }) { Text("Проверить сейчас") }
-                    if (vm.update != null) Button(onClick = { vm.updateDialog = true }) { Text("Обновить до ${vm.update!!.version}") }
+                    OutlinedButton(onClick = { vm.checkForUpdate(manual = true) }) { Text(tr("Проверить сейчас", "Check now")) }
+                    if (vm.update != null) Button(onClick = { vm.updateDialog = true }) { Text(tr("Обновить до ${vm.update!!.version}", "Update to ${vm.update!!.version}")) }
                 }
                 vm.updateStatus?.let { Text(it, fontSize = 13.sp) }
             }
         }
 
         Text(
-            "Данные: Transitous / MOTIS (transitous.org), gtfs.de, © OpenStreetMap contributors.",
+            tr("Данные: Transitous / MOTIS (transitous.org), gtfs.de, © OpenStreetMap contributors.", "Data: Transitous / MOTIS (transitous.org), gtfs.de, © OpenStreetMap contributors."),
             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(24.dp))
@@ -216,15 +218,15 @@ fun SettingsScreen(vm: AppViewModel) {
 fun AlternativesScreen(vm: AppViewModel) {
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Альтернативы", fontSize = 17.sp) },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, "Назад") } }
+            title = { Text(tr("Альтернативы", "Alternatives"), fontSize = 17.sp) },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, tr("Назад", "Back")) } }
         )
     }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Text(vm.altTitle, fontWeight = FontWeight.Medium)
-                Text("Выберите вариант — он заменит оставшуюся часть маршрута, следующие участки пересчитаются.",
+                Text(tr("Выберите вариант — он заменит оставшуюся часть маршрута, следующие участки пересчитаются.", "Choose an option: it replaces the rest of the route, and the following parts are recalculated."),
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (vm.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
                 vm.error?.let { Banner(it, error = true) }

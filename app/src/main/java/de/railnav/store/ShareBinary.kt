@@ -1,5 +1,7 @@
 package de.railnav.store
 
+import de.railnav.tr
+
 import de.railnav.model.Journey
 import de.railnav.model.Leg
 import de.railnav.model.Place
@@ -95,7 +97,7 @@ object ShareBinary {
                 val dep = prev + r.z(); val arr = dep + r.u(); prev = arr
                 val pa = r.ui() - 1; val pb = r.ui() - 1
                 Leg(
-                    product = prod, line = if (line >= 0) strings[line] else "Пешком",
+                    product = prod, line = if (line >= 0) strings[line] else tr("Пешком", "Walk"),
                     direction = if (dir >= 0) strings[dir] else null,
                     from = StopTime(a.first, null, a.second, a.third, depPlanned = dep * 60000, platformPlanned = if (pa >= 0) strings[pa] else null),
                     to = StopTime(b.first, null, b.second, b.third, arrPlanned = arr * 60000, platformPlanned = if (pb >= 0) strings[pb] else null),

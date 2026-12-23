@@ -3,9 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RailNav — маршрут</title>
-<meta name="description" content="Маршрут из приложения RailNav: открыть в приложении или скачать APK.">
+<title>RailNav</title>
+<meta name="description" content="Маршрут из приложения RailNav: открыть в приложении или скачать APK. A trip from the RailNav app: open it in the app or download the APK.">
+<script>
+const RU = /^(ru|be|uk|kk)/i.test(navigator.language || "");
+const tr = (ru, en) => RU ? ru : en;
+document.documentElement.lang = tr("ru", "en");
+</script>
 <style>
+  html[lang="ru"] .en, html[lang="en"] .ru { display: none !important; }
   :root {
     --bg: #f6f4f4; --card: #ffffff; --text: #1d1b1c; --muted: #6b6466; --line: #e3dddf;
     --accent: #c0102a; --accent-text: #ffffff; --ok: #2e7d32; --late: #d32f2f;
@@ -55,29 +61,31 @@
 <body>
 <main>
   <div class="brand">🚆 RailNav</div>
-  <div id="content"><p class="note">Загрузка…</p></div>
+  <div id="content"><p class="note">…</p></div>
   <div class="buttons">
-    <a id="open" class="btn primary" href="#" hidden>Открыть в приложении RailNav</a>
-    <a id="apk" class="btn secondary" href="https://github.com/QwertyQwertovich/railnav/releases/latest/download/RailNav.apk">Скачать приложение (APK для Android)</a>
+    <a id="open" class="btn primary" href="#" hidden><span class="ru">Открыть в приложении RailNav</span><span class="en">Open in the RailNav app</span></a>
+    <a id="apk" class="btn secondary" href="https://github.com/QwertyQwertovich/railnav/releases/latest/download/RailNav.apk"><span class="ru">Скачать приложение (APK для Android)</span><span class="en">Download the app (APK for Android)</span></a>
   </div>
-  <p class="note">RailNav — поиск маршрутов по железной дороге в Германии и Европе: карта всех вариантов, поездки через несколько городов,
-    туда-обратно, офлайн-расписание, уведомления о пересадках. Исходный код:
-    <a href="https://github.com/QwertyQwertovich/railnav" style="color:inherit">github.com/QwertyQwertovich/railnav</a>.</p>
-  <p class="note">Данные маршрута хранятся только в самой ссылке (после «#») и никуда не отправляются.</p>
+  <p class="note"><span class="ru">RailNav — поиск маршрутов по железной дороге в Германии и Европе: карта всех вариантов, поездки через несколько городов,
+    туда-обратно, офлайн-расписание, уведомления о пересадках.</span><span class="en">RailNav finds rail routes in Germany and across Europe: all options on a map, trips through several cities,
+    return trips, an offline timetable, transfer alerts.</span>
+    <a href="https://github.com/QwertyQwertovich/railnav" style="color:inherit">github.com/QwertyQwertovich/railnav</a> ·
+    <a href="https://qwertyqwertovich.github.io/depo/" style="color:inherit"><span class="ru">другие приложения</span><span class="en">more apps</span></a></p>
+  <p class="note"><span class="ru">Данные маршрута хранятся только в самой ссылке (после «#») и никуда не отправляются.</span><span class="en">The trip is stored only in the link itself (after “#”) and is not sent anywhere.</span></p>
 </main>
 <script>
 // Product ordinals must match de.railnav.model.Product
 const PRODUCTS = [
-  ["ICE", "#b71c1c"], ["IC/EC", "#e53935"], ["Ночной", "#283593"], ["RB", "#6d5d4b"], ["S-Bahn", "#2e7d32"],
-  ["U-Bahn", "#1565c0"], ["Трамвай", "#c2185b"], ["Автобус", "#6a1b9a"], ["Автобус", "#6a1b9a"], ["Паром", "#00838f"],
-  ["Пешком", "#9e9e9e"], ["", "#757575"], ["RE", "#8d3b2e"]
+  ["ICE", "#b71c1c"], ["IC/EC", "#e53935"], [tr("Ночной", "Night"), "#283593"], ["RB", "#6d5d4b"], ["S-Bahn", "#2e7d32"],
+  ["U-Bahn", "#1565c0"], [tr("Трамвай", "Tram"), "#c2185b"], [tr("Автобус", "Bus"), "#6a1b9a"], [tr("Автобус", "Bus"), "#6a1b9a"], [tr("Паром", "Ferry"), "#00838f"],
+  [tr("Пешком", "Walk"), "#9e9e9e"], ["", "#757575"], ["RE", "#8d3b2e"]
 ];
 const WALK = 10;
 const tz = "Europe/Berlin";
-const fmtT = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: tz });
-const fmtD = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: tz });
+const fmtT = new Intl.DateTimeFormat(tr("ru-RU", "en-GB"), { hour: "2-digit", minute: "2-digit", timeZone: tz });
+const fmtD = new Intl.DateTimeFormat(tr("ru-RU", "en-GB"), { weekday: "short", day: "2-digit", month: "2-digit", timeZone: tz });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const dur = m => m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`;
+const dur = m => m >= 60 ? `${Math.floor(m / 60)} ${tr("ч", "h")} ${m % 60} ${tr("мин", "min")}` : `${m} ${tr("мин", "min")}`;
 
 function b64bytes(data) {
   const b64 = data.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((data.length + 3) % 4);
@@ -132,13 +140,13 @@ function render(p) {
     const d = s.legs[s.legs.length - 1][6] - s.legs[0][5];
     html += `<div class="card">`;
     if (segs.length > 1) html += `<div class="seg-title">${i + 1}. ${esc(s.from)} → ${esc(s.to)}</div>`;
-    html += `<div class="seg-meta">${T(s.legs[0][5])} – ${T(s.legs[s.legs.length - 1][6])} · ${dur(d)} · пересадок: ${Math.max(0, transit.length - 1)}</div>`;
+    html += `<div class="seg-meta">${T(s.legs[0][5])} – ${T(s.legs[s.legs.length - 1][6])} · ${dur(d)} · ${tr("пересадок", "transfers")}: ${Math.max(0, transit.length - 1)}</div>`;
     for (const l of s.legs) {
       const [prod, line, dir, a, b, dep, arr, pa, pb] = l;
       const [, color] = PRODUCTS[prod] || ["", "#757575"];
-      const pl = x => x ? ` <span class="pl">пл. ${esc(x)}</span>` : "";
+      const pl = x => x ? ` <span class="pl">${tr("пл.", "pl.")} ${esc(x)}</span>` : "";
       const mid = prod === WALK
-        ? `<span>🚶 пешком ${dur(arr - dep)}</span>`
+        ? `<span>🚶 ${tr("пешком", "walk")} ${dur(arr - dep)}</span>`
         : `<span class="badge" style="background:${color}">${esc(line)}</span><span>${dir ? "→ " + esc(dir) : ""}</span>`;
       html += `<div class="leg">
         <div class="t a">${T(dep)}</div><div class="bar" style="background:${color}"></div><div class="st a">${esc(p.n[a])}${pl(pa)}</div>
@@ -148,11 +156,11 @@ function render(p) {
     }
     if (i < segs.length - 1) {
       const stay = segs[i + 1].legs[0][5] - s.legs[s.legs.length - 1][6];
-      html += `<div class="stay">⏱ В ${esc(s.to)}: ${dur(stay)}</div>`;
+      html += `<div class="stay">⏱ ${tr("В", "In")} ${esc(s.to)}: ${dur(stay)}</div>`;
     }
     html += `</div>`;
   });
-  html += `<p class="note">Время по расписанию на момент отправки ссылки. Актуальные опоздания и платформы — в приложении.</p>`;
+  html += `<p class="note">${tr("Время по расписанию на момент отправки ссылки. Актуальные опоздания и платформы — в приложении.", "Times are from the timetable when the link was shared. The app shows current delays and platforms.")}</p>`;
   return html;
 }
 
@@ -161,14 +169,14 @@ async function show() {
   const m = location.hash.match(/[#&]([rqb])=([A-Za-z0-9_-]+)/);
   document.getElementById("open").hidden = true;
   if (!m) {
-    content.innerHTML = `<h1>RailNav</h1><div class="sub">Маршруты по железной дороге — приложение для Android</div>
+    content.innerHTML = `<h1>RailNav</h1><div class="sub">${tr("Маршруты по железной дороге — приложение для Android", "Rail routes, an app for Android")}</div>
       <div class="card"><ul>
-        <li>все варианты маршрута сразу на карте;</li>
-        <li>поездки через несколько городов и «путешествие» с возвратом домой;</li>
-        <li>выбор транспорта: ICE, IC, RE, RB, S-Bahn и другие;</li>
-        <li>табло отправлений и прибытий, реальное время;</li>
-        <li>офлайн-расписание, уведомления о пересадках и опозданиях;</li>
-        <li>ссылки на маршрут, как эта страница.</li></ul></div>`;
+        <li>${tr("все варианты маршрута сразу на карте;", "all route options on a map at once;")}</li>
+        <li>${tr("поездки через несколько городов и «путешествие» с возвратом домой;", "trips through several cities and tours that return home;")}</li>
+        <li>${tr("выбор транспорта: ICE, IC, RE, RB, S-Bahn и другие;", "a choice of transport: ICE, IC, RE, RB, S-Bahn and others;")}</li>
+        <li>${tr("табло отправлений и прибытий, реальное время;", "departure and arrival boards, live times;")}</li>
+        <li>${tr("офлайн-расписание, уведомления о пересадках и опозданиях;", "an offline timetable, alerts for transfers and delays;")}</li>
+        <li>${tr("ссылки на маршрут, как эта страница.", "trip links like this page.")}</li></ul></div>`;
     return;
   }
   try {
@@ -183,7 +191,7 @@ async function show() {
       : `railnav://plan?${key}=${data}`;
     open.hidden = false;
   } catch (e) {
-    content.innerHTML = `<h1>Не удалось открыть маршрут</h1><p class="err">Ссылка повреждена или браузер слишком старый.</p>`;
+    content.innerHTML = `<h1>${tr("Не удалось открыть маршрут", "Could not open the trip")}</h1><p class="err">${tr("Ссылка повреждена или браузер слишком старый.", "The link is damaged or the browser is too old.")}</p>`;
   }
 }
 show();

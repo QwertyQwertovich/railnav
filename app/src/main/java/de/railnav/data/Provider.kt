@@ -1,5 +1,7 @@
 package de.railnav.data
 
+import de.railnav.tr
+
 import de.railnav.model.Journey
 import de.railnav.model.Leg
 import de.railnav.model.Place
@@ -38,7 +40,7 @@ interface Provider {
 
     /** Station board: departures (or arrivals) around [time]. */
     suspend fun board(place: Place, time: Long, arrivals: Boolean, products: Set<Product>): List<de.railnav.model.BoardEntry> =
-        throw ProviderException("Этот источник не поддерживает табло станции")
+        throw ProviderException(tr("Этот источник не поддерживает табло станции", "This source has no station boards"))
 
     /**
      * Main stations of a city (Hbf if there is one, otherwise the most important rail stations).

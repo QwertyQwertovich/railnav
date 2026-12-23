@@ -1,5 +1,7 @@
 package de.railnav.planner
 
+import de.railnav.tr
+
 import de.railnav.data.JourneyPage
 import de.railnav.data.JourneyQuery
 import de.railnav.data.Provider
@@ -79,7 +81,7 @@ class TripPlanner(
      */
     suspend fun plan(req: PlanRequest, variants: Int = 3): List<TripPlan> {
         val stops = orderedStops(req)
-        if (stops.size < 2) throw ProviderException("Нужно минимум две точки")
+        if (stops.size < 2) throw ProviderException(tr("Нужно минимум две точки", "At least two points are needed"))
         val first = segmentOptions(req, stops[0].place, stops[1].place, req.time, arriveBy = false)
         if (first.isEmpty()) throw ProviderException(noRoute(stops[0].place, stops[1].place, req.time))
         val plans = ArrayList<TripPlan>()
@@ -94,7 +96,7 @@ class TripPlanner(
             plan = runCatching { distribute(req, stops, plan) }.getOrDefault(plan)
             plans += plan
         }
-        if (plans.isEmpty()) throw ProviderException(lastError ?: "Не удалось связать все участки поездки")
+        if (plans.isEmpty()) throw ProviderException(lastError ?: tr("Не удалось связать все участки поездки", "Could not connect all parts of the trip"))
         return plans.distinctBy { p -> p.segments.joinToString { it.journey.signature } }
     }
 
@@ -146,7 +148,7 @@ class TripPlanner(
     }
 
     private fun noRoute(a: Place, b: Place, t: Long) =
-        "Не найден участок ${a.name} → ${b.name} после ${hm(t)}. Проверьте точки (город или станцию) и выбранный транспорт."
+        tr("Не найден участок ${a.name} → ${b.name} после ${hm(t)}. Проверьте точки (город или станцию) и выбранный транспорт.", "No connection ${a.name} → ${b.name} after ${hm(t)}. Check the points (city or station) and the selected transport.")
 
     private fun hm(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).let { "%02d:%02d".format(it.hour, it.minute) }
 

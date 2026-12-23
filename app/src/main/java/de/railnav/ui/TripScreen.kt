@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,11 +51,11 @@ fun TripScreen(vm: AppViewModel) {
         TopAppBar(
             title = {
                 Column {
-                    Text(leg?.line ?: "Поезд", fontSize = 18.sp, maxLines = 1)
+                    Text(leg?.line ?: tr("Поезд", "Train"), fontSize = 18.sp, maxLines = 1)
                     leg?.direction?.let { Text("→ $it", fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } }
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Назад", "Back")) } }
         )
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
@@ -75,7 +77,7 @@ fun TripScreen(vm: AppViewModel) {
             Row(Modifier.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 ProductBadge(leg.product, leg.line)
                 Spacer(Modifier.width(8.dp))
-                Text(listOfNotNull(leg.operator, "${all.size} остановок").joinToString(" · "), fontSize = 13.sp,
+                Text(listOfNotNull(leg.operator, tr("${all.size} остановок", "Stops: ${all.size}")).joinToString(" · "), fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val listState = rememberLazyListState()

@@ -1,5 +1,7 @@
 package de.railnav.store
 
+import de.railnav.tr
+
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -75,19 +77,19 @@ object Updates {
         while (true) {
             delay(500)
             dm.query(DownloadManager.Query().setFilterById(id)).use { c ->
-                if (!c.moveToFirst()) return "Загрузка отменена"
+                if (!c.moveToFirst()) return tr("Загрузка отменена", "Download cancelled")
                 val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
                 val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
                 val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
                 progress(if (total > 0) done.toFloat() / total else null)
                 when (status) {
                     DownloadManager.STATUS_SUCCESSFUL -> {
-                        val uri = dm.getUriForDownloadedFile(id) ?: return "Файл не найден"
+                        val uri = dm.getUriForDownloadedFile(id) ?: return tr("Файл не найден", "File not found")
                         ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
                         return null
                     }
-                    DownloadManager.STATUS_FAILED -> return "Не удалось скачать обновление"
+                    DownloadManager.STATUS_FAILED -> return tr("Не удалось скачать обновление", "Could not download the update")
                 }
             }
         }
@@ -114,8 +116,8 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             Intent(applicationContext, de.railnav.ui.MainActivity::class.java).putExtra("update", true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-        TripNotifications.post(applicationContext, 7007, TripNotifications.CH_ALERT, "Доступна RailNav ${info.version}",
-            "Нажмите, чтобы обновить приложение.", open)
+        TripNotifications.post(applicationContext, 7007, TripNotifications.CH_ALERT, tr("Доступна RailNav ${info.version}", "RailNav ${info.version} is available"),
+            tr("Нажмите, чтобы обновить приложение.", "Tap to update the app."), open)
         return Result.success()
     }
 }

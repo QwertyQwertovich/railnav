@@ -1,5 +1,7 @@
 package de.railnav.model
 
+import de.railnav.tr
+
 import kotlinx.serialization.Serializable
 import kotlin.math.asin
 import kotlin.math.cos
@@ -12,16 +14,16 @@ import kotlin.math.sqrt
 enum class Product(val label: String, val isRail: Boolean) {
     HIGHSPEED("ICE / TGV / RJ", true),
     LONG_DISTANCE("IC / EC", true),
-    NIGHT("Ночные", true),
+    NIGHT(tr("Ночные", "Night trains"), true),
     REGIONAL("RB", true),
     SUBURBAN("S-Bahn", true),
     SUBWAY("U-Bahn", true),
-    TRAM("Трамвай", false),
-    BUS("Автобус", false),
-    COACH("Межгород. автобус", false),
-    FERRY("Паром", false),
-    WALK("Пешком", false),
-    OTHER("Другое", false),
+    TRAM(tr("Трамвай", "Tram"), false),
+    BUS(tr("Автобус", "Bus"), false),
+    COACH(tr("Межгород. автобус", "Long-distance bus"), false),
+    FERRY(tr("Паром", "Ferry"), false),
+    WALK(tr("Пешком", "Walk"), false),
+    OTHER(tr("Другое", "Other"), false),
     // appended last so stored ordinals (offline data) stay valid
     REGIONAL_EXPRESS("RE / IRE / MEX", true);
 
@@ -57,7 +59,7 @@ data class Place(
     val region: String? = null,
 ) {
     val pos get() = LatLon(lat, lon)
-    fun displayName() = if (isCity) "$name (любой вокзал)" else name
+    fun displayName() = if (isCity) tr("$name (любой вокзал)", "$name (any station)") else name
     fun asCity(radius: Double, cityName: String = cityNameGuess(name)) =
         copy(id = null, isCity = true, radiusKm = radius, name = cityName)
 }

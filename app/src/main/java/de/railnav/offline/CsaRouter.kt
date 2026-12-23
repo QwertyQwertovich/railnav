@@ -1,5 +1,7 @@
 package de.railnav.offline
 
+import de.railnav.tr
+
 import de.railnav.model.Journey
 import de.railnav.model.LatLon
 import de.railnav.model.Leg
@@ -132,7 +134,7 @@ class CsaRouter(val t: Timetable, val productMask: Int, val minTransferSec: Int,
             LatLon(t.stationLat[b].toDouble(), t.stationLon[b].toDouble())
         )
         return Leg(
-            product = Product.WALK, line = "Пешком",
+            product = Product.WALK, line = tr("Пешком", "Walk"),
             from = stopTime(a, null, midnight + ta * 1000L, -1),
             to = stopTime(b, midnight + tb * 1000L, null, -1),
             walkMeters = (d * 1000).toInt(),

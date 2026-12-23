@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import android.app.Application
 import android.content.Intent
 import androidx.compose.runtime.getValue
@@ -95,8 +97,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val prov = if (tripId.startsWith("off:")) Providers.offline(getApplication()) else Providers.get(getApplication(), providerId)
                 val full = prov.trip(tripId)
-                if (full != null) tripLeg = full else if (fallback == null) tripError = "Не удалось загрузить трассу поезда"
-                else tripError = "Полная трасса недоступна для этого источника — показан ваш участок"
+                if (full != null) tripLeg = full else if (fallback == null) tripError = tr("Не удалось загрузить трассу поезда", "Could not load the train route")
+                else tripError = tr("Полная трасса недоступна для этого источника — показан ваш участок", "The full route is not available from this source, showing your part")
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 tripError = e.message
@@ -127,8 +129,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val prov = provider()
                 boardEntries = prov.board(p, boardTime ?: System.currentTimeMillis(), boardArrivals, boardProducts)
-                if (boardEntries.isEmpty()) boardError = "Нет поездов в ближайшие часы"
-                else if ((prov as? FallbackProvider)?.usedOffline == true) boardError = "Нет сети — показано офлайн-расписание"
+                if (boardEntries.isEmpty()) boardError = tr("Нет поездов в ближайшие часы", "No trains in the next hours")
+                else if ((prov as? FallbackProvider)?.usedOffline == true) boardError = tr("Нет сети — показано офлайн-расписание", "No network, showing the offline timetable")
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 boardError = e.message; boardEntries = emptyList()
@@ -186,23 +188,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun checkForUpdate(manual: Boolean = false) {
         if (!manual && (!settings.autoUpdateCheck || System.currentTimeMillis() - settings.lastUpdateCheck < 12 * 3600_000L)) return
         viewModelScope.launch {
-            if (manual) updateStatus = "Проверяю…"
+            if (manual) updateStatus = tr("Проверяю…", "Checking…")
             val info = runCatching { de.railnav.store.Updates.check() }.getOrNull()
             settings.lastUpdateCheck = System.currentTimeMillis()
             update = info
             if (info != null) updateDialog = true
-            if (manual) updateStatus = if (info == null) "У вас последняя версия (${de.railnav.store.Updates.currentVersion})" else null
+            if (manual) updateStatus = if (info == null) tr("У вас последняя версия (${de.railnav.store.Updates.currentVersion})", "You have the latest version (${de.railnav.store.Updates.currentVersion})") else null
         }
     }
 
     fun installUpdate() {
         val info = update ?: return
         if (updating) return
-        updating = true; updateStatus = "Скачиваю ${info.version}…"
+        updating = true; updateStatus = tr("Скачиваю ${info.version}…", "Downloading ${info.version}…")
         viewModelScope.launch {
             val err = de.railnav.store.Updates.downloadAndInstall(getApplication(), info) { updateProgress = it }
             updating = false; updateProgress = null
-            updateStatus = err ?: "Подтвердите установку в системном окне"
+            updateStatus = err ?: tr("Подтвердите установку в системном окне", "Confirm the installation in the system window")
         }
     }
 
@@ -245,13 +247,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         origin = origin?.let { fresh(it) }; destination = destination?.let { fresh(it) }
         for (k in vias.indices) vias[k] = vias[k].copy(place = fresh(vias[k].place))
         boardPlace = boardPlace?.let { fresh(it) }
-        val o = origin ?: run { error = "Укажите, откуда ехать"; return }
-        if (travelMode && vias.isEmpty()) { error = "Добавьте хотя бы один город для поездки"; return }
+        val o = origin ?: run { error = tr("Укажите, откуда ехать", "Enter where to start"); return }
+        if (travelMode && vias.isEmpty()) { error = tr("Добавьте хотя бы один город для поездки", "Add at least one city for the trip"); return }
         // Round trip without a separate destination: the last stop is where you turn back.
         var viaList = vias.toList()
         val d = if (travelMode) o else destination ?: if (roundTrip && viaList.isNotEmpty()) {
             val last = viaList.last(); viaList = viaList.dropLast(1); stayAtDestMin = maxOf(stayAtDestMin, last.minStayMin); last.place
-        } else run { error = if (roundTrip) "Укажите, куда ехать, или добавьте промежуточные города" else "Укажите, куда ехать"; return }
+        } else run { error = if (roundTrip) tr("Укажите, куда ехать, или добавьте промежуточные города", "Enter a destination or add cities on the way") else tr("Укажите, куда ехать", "Enter a destination"); return }
         settings.products = products
         error = null; info = null; loading = true; results = emptyList(); selectedResult = 0
         go(Screen.Results)
@@ -280,8 +282,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     canPage = true
                     results = page.journeys.map { single(it, o, d, req) }
                 }
-                if (results.isEmpty()) error = "Маршруты не найдены"
-                if ((prov as? FallbackProvider)?.usedOffline == true) info = "Нет сети — показано офлайн-расписание (без реального времени)"
+                if (results.isEmpty()) error = tr("Маршруты не найдены", "No routes found")
+                if ((prov as? FallbackProvider)?.usedOffline == true) info = tr("Нет сети — показано офлайн-расписание (без реального времени)", "No network, showing the offline timetable (no live data)")
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 error = e.message ?: e.toString()
@@ -332,7 +334,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val data = intent?.data ?: return
         if (!Share.isShareUri(data)) return
         val p = Share.decodeAny(data)
-        if (p == null) { error = "Не удалось прочитать ссылку на маршрут"; return }
+        if (p == null) { error = tr("Не удалось прочитать ссылку на маршрут", "Could not read the route link"); return }
         current = p.copy(id = UUID.randomUUID().toString(), notify = false)
         enrichShared()
         go(Screen.Detail)
@@ -355,7 +357,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun enrichShared() {
         val p = current ?: return
         if (p.segments.none { it.journey.provider == "shared" }) return
-        enriching = true; info = "Загружаю полную информацию о маршруте…"; error = null
+        enriching = true; info = tr("Загружаю полную информацию о маршруте…", "Loading full route details…"); error = null
         viewModelScope.launch {
             var ok = 0
             try {
@@ -376,13 +378,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (current?.id == p.id) current = p.copy(segments = segs)
                 info = when (ok) {
-                    p.segments.size -> "Полная информация загружена (реальное время, остановки, трасса)"
-                    0 -> "Не удалось подгрузить — показаны данные из ссылки"
-                    else -> "Подгружено частично ($ok из ${p.segments.size} участков)"
+                    p.segments.size -> tr("Полная информация загружена (реальное время, остановки, трасса)", "Full details loaded (live times, stops, route)")
+                    0 -> tr("Не удалось подгрузить — показаны данные из ссылки", "Could not load details, showing the data from the link")
+                    else -> tr("Подгружено частично ($ok из ${p.segments.size} участков)", "Partly loaded ($ok of ${p.segments.size} parts)")
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                info = "Не удалось подгрузить — показаны данные из ссылки"
+                info = tr("Не удалось подгрузить — показаны данные из ссылки", "Could not load details, showing the data from the link")
             } finally { enriching = false }
         }
     }
@@ -406,7 +408,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshCurrent() {
         val p = current ?: return
         val prov = Providers.get(getApplication(), p.segments.first().journey.provider)
-        if (!prov.supportsRealtime) { info = "Для этого источника нет данных реального времени"; return }
+        if (!prov.supportsRealtime) { info = tr("Для этого источника нет данных реального времени", "This source has no live data"); return }
         loading = true
         viewModelScope.launch {
             try {
@@ -418,7 +420,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 })
                 current = upd
                 if (isCurrentSaved) saveCurrent(upd.notify)
-                info = "Обновлено"
+                info = tr("Обновлено", "Updated")
             } catch (e: Exception) { error = e.message } finally { loading = false }
         }
     }
@@ -453,7 +455,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
         val from = stopPlace(fromStop, seg.journey.provider)
         altContext = Triple(segIndex, keep, from)
-        altTitle = if (cancelled) "${leg.line} отменён: из ${fromStop.name}" else "${leg.line} +$delayMin мин: из ${fromStop.name}"
+        altTitle = if (cancelled) tr("${leg.line} отменён: из ${fromStop.name}", "${leg.line} cancelled: from ${fromStop.name}") else tr("${leg.line} +$delayMin мин: из ${fromStop.name}", "${leg.line} +$delayMin min: from ${fromStop.name}")
         altResults = emptyList(); error = null; loading = true
         go(Screen.Alternatives)
         viewModelScope.launch {
@@ -464,7 +466,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val req = p.request
                 val q = JourneyQuery(from, seg.to, t, false, req?.products ?: products, settings.minTransferMin, count = 6)
                 altResults = planner(prov).search(q).journeys
-                if (altResults.isEmpty()) error = "Альтернатив не найдено"
+                if (altResults.isEmpty()) error = tr("Альтернатив не найдено", "No alternatives found")
             } catch (e: Exception) { error = e.message } finally { loading = false }
         }
     }
@@ -495,9 +497,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 Providers.offline(getApplication()).importFeeds(settings.feeds) { msg, frac -> importProgress = msg; importFraction = frac }
                 refreshOfflineStatus()
             } catch (e: Exception) {
-                importProgress = "Ошибка: ${e.message}"
+                importProgress = tr("Ошибка: ${e.message}", "Error: ${e.message}")
             } catch (e: OutOfMemoryError) {
-                importProgress = "Не хватило памяти: выберите меньший набор данных"
+                importProgress = tr("Не хватило памяти: выберите меньший набор данных", "Not enough memory: choose a smaller data set")
             } finally { importing = false }
         }
     }

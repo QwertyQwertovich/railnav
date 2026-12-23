@@ -1,5 +1,7 @@
 package de.railnav.ui
 
+import de.railnav.tr
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,12 +55,12 @@ import java.time.format.DateTimeFormatter
 data class FeedPreset(val url: String, val title: String, val size: String, val note: String, val heavy: Boolean = false)
 
 val FEED_PRESETS = listOf(
-    FeedPreset("https://download.gtfs.de/germany/fv_free/latest.zip", "Германия — поезда дальнего следования",
-        "0,5 МБ", "ICE, IC/EC, FlixTrain, ночные"),
-    FeedPreset("https://download.gtfs.de/germany/rv_free/latest.zip", "Германия — региональные поезда",
-        "15 МБ", "RE, RB, S-Bahn по всей Германии"),
-    FeedPreset("https://download.gtfs.de/germany/nv_free/latest.zip", "Германия — местный транспорт",
-        "280 МБ", "автобусы, трамваи, U-Bahn; очень большой объём, может не хватить памяти телефона", heavy = true),
+    FeedPreset("https://download.gtfs.de/germany/fv_free/latest.zip", tr("Германия — поезда дальнего следования", "Germany: long-distance trains"),
+        tr("0,5 МБ", "0.5 MB"), tr("ICE, IC/EC, FlixTrain, ночные", "ICE, IC/EC, FlixTrain, night trains")),
+    FeedPreset("https://download.gtfs.de/germany/rv_free/latest.zip", tr("Германия — региональные поезда", "Germany: regional trains"),
+        tr("15 МБ", "15 MB"), tr("RE, RB, S-Bahn по всей Германии", "RE, RB, S-Bahn across Germany")),
+    FeedPreset("https://download.gtfs.de/germany/nv_free/latest.zip", tr("Германия — местный транспорт", "Germany: local transport"),
+        tr("280 МБ", "280 MB"), tr("автобусы, трамваи, U-Bahn; очень большой объём, может не хватить памяти телефона", "buses, trams, U-Bahn; very large, the phone may run out of memory"), heavy = true),
 )
 
 private val dmy = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -79,8 +81,8 @@ fun OfflineDataScreen(vm: AppViewModel) {
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Офлайн-расписание") },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } })
+        TopAppBar(title = { Text(tr("Офлайн-расписание", "Offline timetable")) },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Назад", "Back")) } })
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -99,19 +101,19 @@ fun OfflineDataScreen(vm: AppViewModel) {
                     Spacer(Modifier.width(10.dp))
                     Column {
                         if (vm.offlineInfo == null) {
-                            Text("Данные не загружены", fontWeight = FontWeight.Medium)
-                            Text("Без сети приложение сможет показать только сохранённые поездки.", fontSize = 13.sp)
+                            Text(tr("Данные не загружены", "No data loaded"), fontWeight = FontWeight.Medium)
+                            Text(tr("Без сети приложение сможет показать только сохранённые поездки.", "Without a network the app can only show saved trips."), fontSize = 13.sp)
                         } else {
-                            Text("Загружено · ${vm.offlineSizeMb} МБ", fontWeight = FontWeight.Medium)
-                            vm.offlineImportedAt?.let { Text("Обновлено: " + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(dmy), fontSize = 13.sp) }
-                            until?.let { Text("Расписание действует до ${it.format(dmy)}" + if (stale) " — пора обновить" else "", fontSize = 13.sp) }
+                            Text(tr("Загружено · ${vm.offlineSizeMb} МБ", "Loaded · ${vm.offlineSizeMb} MB"), fontWeight = FontWeight.Medium)
+                            vm.offlineImportedAt?.let { Text(tr("Обновлено: ", "Updated: ") + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(dmy), fontSize = 13.sp) }
+                            until?.let { Text(tr("Расписание действует до ${it.format(dmy)}", "The timetable is valid until ${it.format(dmy)}") + if (stale) tr(" — пора обновить", ", time to update") else "", fontSize = 13.sp) }
                             vm.offlineInfo?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }
             }
 
-            Text("Что скачать", fontWeight = FontWeight.Medium)
+            Text(tr("Что скачать", "What to download"), fontWeight = FontWeight.Medium)
             for (f in FEED_PRESETS) {
                 Card(Modifier.fillMaxWidth().clickable {
                     selected = if (f.url in selected) selected - f.url else selected + f.url; save()
@@ -126,18 +128,18 @@ fun OfflineDataScreen(vm: AppViewModel) {
                     }
                 }
             }
-            TextButton(onClick = { showCustom = !showCustom }) { Text(if (showCustom) "Скрыть свои ссылки" else "Свои ссылки на GTFS (другие страны)…") }
+            TextButton(onClick = { showCustom = !showCustom }) { Text(if (showCustom) tr("Скрыть свои ссылки", "Hide own links") else tr("Свои ссылки на GTFS (другие страны)…", "Own GTFS links (other countries)…")) }
             if (showCustom) {
                 OutlinedTextField(custom, { custom = it; save() }, Modifier.fillMaxWidth(),
-                    label = { Text("ссылки на .zip, по одной на строку") }, textStyle = MaterialTheme.typography.bodySmall, minLines = 2)
-                Text("Каталоги фидов: gtfs.de, transitous.org/sources, mobilitydatabase.org", fontSize = 12.sp,
+                    label = { Text(tr("ссылки на .zip, по одной на строку", "links to .zip files, one per line")) }, textStyle = MaterialTheme.typography.bodySmall, minLines = 2)
+                Text(tr("Каталоги фидов: gtfs.de, transitous.org/sources, mobilitydatabase.org", "Feed catalogues: gtfs.de, transitous.org/sources, mobilitydatabase.org"), fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Обновлять автоматически")
-                    Text("раз в неделю по Wi-Fi, когда батарея не разряжена", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Обновлять автоматически", "Update automatically"))
+                    Text(tr("раз в неделю по Wi-Fi, когда батарея не разряжена", "once a week over Wi-Fi when the battery is not low"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(auto, { auto = it; vm.setOfflineAutoUpdate(it) })
             }
@@ -150,11 +152,11 @@ fun OfflineDataScreen(vm: AppViewModel) {
             vm.importProgress?.let { Text(it, fontSize = 13.sp) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { save(); vm.startImport() }, enabled = !vm.importing && s.feeds.isNotEmpty()) {
-                    Text(if (vm.offlineInfo == null) "Скачать" else "Обновить сейчас")
+                    Text(if (vm.offlineInfo == null) tr("Скачать", "Download") else tr("Обновить сейчас", "Update now"))
                 }
-                if (vm.offlineInfo != null) OutlinedButton(onClick = { vm.deleteOffline() }, enabled = !vm.importing) { Text("Удалить") }
+                if (vm.offlineInfo != null) OutlinedButton(onClick = { vm.deleteOffline() }, enabled = !vm.importing) { Text(tr("Удалить", "Delete")) }
             }
-            Text("Скачивание и обработка занимают от нескольких секунд до пары минут. Данные: gtfs.de (CC BY 4.0).",
+            Text(tr("Скачивание и обработка занимают от нескольких секунд до пары минут. Данные: gtfs.de (CC BY 4.0).", "Downloading and processing take from a few seconds to a couple of minutes. Data: gtfs.de (CC BY 4.0)."),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
         }

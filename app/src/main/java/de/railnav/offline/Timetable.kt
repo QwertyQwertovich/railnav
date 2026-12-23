@@ -1,5 +1,7 @@
 package de.railnav.offline
 
+import de.railnav.tr
+
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
@@ -107,7 +109,7 @@ class Timetable(
 
         fun load(file: File): Timetable =
             DataInputStream(BufferedInputStream(FileInputStream(file), 1 shl 16)).use { i ->
-                require(i.readInt() == MAGIC) { "Неверный формат офлайн-данных" }
+                require(i.readInt() == MAGIC) { tr("Неверный формат офлайн-данных", "Invalid offline data format") }
                 val tz = i.readUTF(); val info = i.readUTF()
                 val base = i.readInt(); val nd = i.readInt(); val sw = i.readInt()
                 val strings = Array(i.readInt()) { i.readUTF() }

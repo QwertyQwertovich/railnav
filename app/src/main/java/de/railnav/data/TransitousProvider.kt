@@ -1,5 +1,7 @@
 package de.railnav.data
 
+import de.railnav.tr
+
 import de.railnav.model.Journey
 import de.railnav.model.LatLon
 import de.railnav.model.Leg
@@ -26,7 +28,7 @@ import java.util.Locale
 /** Transitous: free, community-run MOTIS 2 instance covering most of Europe. */
 class TransitousProvider(private val base: String = "https://api.transitous.org") : Provider {
     override val id = "transitous"
-    override val title = "Transitous (MOTIS, вся Европа)"
+    override val title = tr("Transitous (MOTIS, вся Европа)", "Transitous (MOTIS, all of Europe)")
     override val supportsRealtime = true
 
     private suspend fun get(path: String, params: List<Pair<String, String>>): JsonElement =
@@ -42,7 +44,7 @@ class TransitousProvider(private val base: String = "https://api.transitous.org"
                     Net.json.parseToJsonElement(body)
                 }
             } catch (e: java.io.IOException) {
-                throw ProviderException("Нет связи с Transitous: ${e.message}", e)
+                throw ProviderException(tr("Нет связи с Transitous: ${e.message}", "No connection to Transitous: ${e.message}"), e)
             }
         }
 
@@ -244,7 +246,7 @@ class TransitousProvider(private val base: String = "https://api.transitous.org"
             val ao = a.jsonObject
             listOfNotNull(ao.str("headerText"), ao.str("descriptionText")).joinToString(": ").ifBlank { null }
         }.orEmpty()
-        val line = if (product == Product.WALK) "Пешком"
+        val line = if (product == Product.WALK) tr("Пешком", "Walk")
         else o.str("displayName") ?: o.str("routeShortName") ?: o.str("tripShortName") ?: mode
         return Leg(
             product = product,

@@ -1,5 +1,8 @@
 package de.railnav.store
 
+import de.railnav.tr
+import de.railnav.UI_LOCALE
+
 import android.content.Context
 import android.util.Base64
 import android.net.Uri
@@ -87,8 +90,8 @@ data class FavoriteTime(val weekday: Int, val hour: Int, val minute: Int) {
     fun label(): String {
         val hm = "%02d:%02d".format(hour, minute)
         return when (weekday) {
-            0 -> "Сегодня $hm"
-            -1 -> "Завтра $hm"
+            0 -> tr("Сегодня $hm", "Today $hm")
+            -1 -> tr("Завтра $hm", "Tomorrow $hm")
             else -> "${WEEKDAYS[weekday - 1]} $hm"
         }
     }
@@ -108,8 +111,8 @@ data class FavoriteTime(val weekday: Int, val hour: Int, val minute: Int) {
     }
 
     companion object {
-        val WEEKDAYS = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
-        val WEEKDAYS_LONG = listOf("понедельник", "вторник", "среду", "четверг", "пятницу", "субботу", "воскресенье")
+        val WEEKDAYS = listOf(tr("Пн", "Mon"), tr("Вт", "Tue"), tr("Ср", "Wed"), tr("Чт", "Thu"), tr("Пт", "Fri"), tr("Сб", "Sat"), tr("Вс", "Sun"))
+        val WEEKDAYS_LONG = listOf(tr("понедельник", "Monday"), tr("вторник", "Tuesday"), tr("среду", "Wednesday"), tr("четверг", "Thursday"), tr("пятницу", "Friday"), tr("субботу", "Saturday"), tr("воскресенье", "Sunday"))
     }
 }
 
@@ -194,13 +197,13 @@ object Share {
 
     fun journeyText(j: Journey): String = buildString {
         for (l in j.legs) {
-            if (l.isWalk) { appendLine("  🚶 ${l.walkMeters?.let { "$it м" } ?: ""} → ${l.to.name}"); continue }
+            if (l.isWalk) { appendLine(tr("  🚶 ${l.walkMeters?.let { "$it м" } ?: ""} → ${l.to.name}", "  🚶 ${l.walkMeters?.let { "$it m" } ?: ""} → ${l.to.name}")); continue }
             append("${t(l.dep)} ${l.from.name}")
-            l.from.platform?.let { append(" (пл. $it)") }
+            l.from.platform?.let { append(tr(" (пл. $it)", " (pl. $it)")) }
             appendLine()
             appendLine("   ${l.line}${l.direction?.let { " → $it" } ?: ""}")
             append("${t(l.arr)} ${l.to.name}")
-            l.to.platform?.let { append(" (пл. $it)") }
+            l.to.platform?.let { append(tr(" (пл. $it)", " (pl. $it)")) }
             appendLine()
         }
     }
@@ -213,7 +216,7 @@ object Share {
             append(journeyText(s.journey))
             if (i < p.segments.size - 1) {
                 val m = p.stayMin(i)
-                appendLine("⏱ В ${s.to.name}: ${m / 60} ч ${m % 60} мин")
+                appendLine(tr("⏱ В ${s.to.name}: ${m / 60} ч ${m % 60} мин", "⏱ In ${s.to.name}: ${m / 60} h ${m % 60} min"))
             }
         }
     }
@@ -222,18 +225,18 @@ object Share {
     const val SHARE_BASE = "https://qwertyqwertovich.github.io/railnav/"
     private const val B64 = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
 
-    enum class Style(val label: String) { LINK("Ссылка"), SHORT("Кратко"), FULL("Подробно") }
+    enum class Style(val label: String) { LINK(tr("Ссылка", "Link")), SHORT(tr("Кратко", "Short")), FULL(tr("Подробно", "Detailed")) }
 
     fun shortText(p: TripPlan): String = buildString {
-        val d = Instant.ofEpochMilli(p.dep).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EE dd.MM.", java.util.Locale("ru")))
+        val d = Instant.ofEpochMilli(p.dep).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EE dd.MM.", UI_LOCALE))
         appendLine("🚆 ${p.title} · $d")
         p.segments.forEachIndexed { i, s ->
             val j = s.journey
             val lines = j.transitLegs.joinToString(", ") { it.line }
-            val dur = j.durationMin.let { if (it >= 60) "${it / 60} ч ${it % 60} мин" else "$it мин" }
+            val dur = j.durationMin.let { if (it >= 60) tr("${it / 60} ч ${it % 60} мин", "${it / 60} h ${it % 60} min") else tr("$it мин", "$it min") }
             if (p.segments.size > 1) append("${s.from.name} → ${s.to.name}: ")
             appendLine("${t(j.dep)} → ${t(j.arr)} · $dur · $lines")
-            if (i < p.segments.size - 1) { val m = p.stayMin(i); appendLine("   ⏱ ${m / 60} ч ${m % 60} мин в ${s.to.name}") }
+            if (i < p.segments.size - 1) { val m = p.stayMin(i); appendLine(tr("   ⏱ ${m / 60} ч ${m % 60} мин в ${s.to.name}", "   ⏱ ${m / 60} h ${m % 60} min in ${s.to.name}")) }
         }
     }.trimEnd()
 
@@ -305,7 +308,7 @@ object Share {
                 val dep = base + l[5].jsonPrimitive.int * 60000L
                 val arr = base + l[6].jsonPrimitive.int * 60000L
                 Leg(
-                    product = prod, line = l[1].jsonPrimitive.content.ifEmpty { "Пешком" },
+                    product = prod, line = l[1].jsonPrimitive.content.ifEmpty { tr("Пешком", "Walk") },
                     direction = l[2].jsonPrimitive.content.ifEmpty { null },
                     from = stop(l[3].jsonPrimitive.int, dep, null, l[7].jsonPrimitive.content),
                     to = stop(l[4].jsonPrimitive.int, null, arr, l[8].jsonPrimitive.content),
